@@ -1,0 +1,64 @@
+/* Emberyx FX 3D layer styles */
+
+/* hero flame replaces the old mark */
+/* the old flame-with-square mark never shows; the still logo is the no-3D fallback */
+#embers > :not(.ember-still) { display: none !important; }
+#embers .ember-still { opacity: 0; }
+#embers.ex-replaced { display: none !important; }
+#embers.ex-still .ember-still { opacity: 1; transition: opacity .6s ease; }
+.ex-hero3d { position: absolute; z-index: 1; pointer-events: none; right: clamp(0px, 6vw, 120px); bottom: 7%; width: min(40vw, 560px); height: min(78%, 640px); opacity: 0; transition: opacity 1.2s ease .1s; }
+.ex-hero3d.on { opacity: 1; }
+.ex-hero3d canvas { width: 100%; height: 100%; display: block; mix-blend-mode: screen; }
+.home-hero .hero-copy { position: relative; z-index: 2; }
+@media (max-width: 760px) {
+  .ex-hero3d { right: -12vw; width: 86vw; height: 62%; bottom: auto; top: 6%; opacity: 0; }
+  .ex-hero3d.on { opacity: .7; }
+}
+
+/* phone in "the loop": glass sheen and body depth for the existing 3D rotation */
+[data-phone] { perspective: 1400px; }
+[data-phone] .phone { transform-style: preserve-3d; box-shadow: 0 1px 0 1px #ffffff14 inset, 0 40px 80px -30px #000000cc, 0 0 0 1px #00000066, 18px 26px 60px -20px #E8722A22; }
+[data-phone] .phone::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, #ffffff1f 0%, #ffffff00 32%, #ffffff00 62%, #ffffff12 74%, #ffffff00 86%); mix-blend-mode: screen; }
+
+/* break-even 6: molten fire fill */
+.ex-molten [data-count] { background: linear-gradient(180deg, #FFE0A0 0%, #F6B73C 22%, #E8722A 48%, #B3341A 74%, #7A1F0C 100%); background-size: 100% 260%; background-position: 50% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 0 #E8722A00); transition: background-position 1.8s cubic-bezier(.16, 1, .3, 1), filter 1.8s ease; }
+.ex-molten.ex-in [data-count] { background-position: 50% 0%; filter: drop-shadow(0 0 28px #E8722A66) drop-shadow(0 0 80px #B3341A44); animation: ex-lava 6s ease-in-out 1.8s infinite alternate; }
+@keyframes ex-lava { from { background-position: 50% 0%; } to { background-position: 50% 30%; } }
+
+/* card tilt */
+.ex-tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s ease; will-change: transform; }
+.ex-tilt:hover { transition-duration: .15s; }
+
+/* pricing: Growth floats forward with a slow ember edge */
+.plan.popular { transform: perspective(900px) translateZ(0) translateY(-10px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); box-shadow: 0 30px 70px -30px #000000aa, 0 0 0 1px #E8722A40; }
+.plan.popular { animation: ex-glow 4.5s ease-in-out infinite alternate; }
+@keyframes ex-glow { from { box-shadow: 0 30px 70px -30px #000000aa, 0 0 0 1px #E8722A40, 0 0 30px -10px #E8722A33; } to { box-shadow: 0 34px 80px -30px #000000aa, 0 0 0 1px #F6B73C66, 0 0 46px -6px #E8722A55; } }
+
+/* final call embers + one button pulse */
+.final-call { position: relative; isolation: isolate; overflow: hidden; }
+.ex-band-embers { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.final-call.ex-lit .button { animation: ex-pulse 1.4s cubic-bezier(.16, 1, .3, 1) .5s 1; }
+@keyframes ex-pulse { 0% { box-shadow: 0 0 0 0 #F6B73C99; } 100% { box-shadow: 0 0 0 22px #F6B73C00; } }
+
+/* underline-draw links */
+.text-link, .footer nav a, .desktop-nav > a { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size .45s cubic-bezier(.16, 1, .3, 1); }
+.text-link { background-size: 100% 1.5px; }
+.text-link:hover { animation: ex-redraw .6s cubic-bezier(.16, 1, .3, 1); }
+.footer nav a:hover, .desktop-nav > a:hover { background-size: 100% 1.5px; text-decoration: none; }
+@keyframes ex-redraw { 0% { background-size: 0 1.5px; background-position: 100% 100%; } 1% { background-position: 0 100%; } 100% { background-size: 100% 1.5px; } }
+
+/* ember cursor */
+.ex-cur-dot, .ex-cur-ring { position: fixed; left: 0; top: 0; z-index: 10001; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .3s ease; }
+html.ex-cursor .ex-cur-dot, html.ex-cursor .ex-cur-ring { opacity: 1; }
+.ex-cur-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: #F6B73C; box-shadow: 0 0 10px 2px #E8722A; }
+.ex-cur-ring { width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 1px solid #E8722A99; transition: width .35s cubic-bezier(.16, 1, .3, 1), height .35s cubic-bezier(.16, 1, .3, 1), margin .35s cubic-bezier(.16, 1, .3, 1), background .3s ease, opacity .3s ease, border-color .3s ease; }
+.ex-cur-ring.big { width: 58px; height: 58px; margin: -29px 0 0 -29px; background: #E8722A1a; border-color: #F6B73Ccc; }
+.ex-cur-ring.text { width: 4px; height: 28px; margin: -14px 0 0 -2px; border-radius: 2px; background: #E8722A66; border-color: transparent; }
+.ex-cur-ring.down { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ex-hero3d, .ex-band-embers, .ex-cur-dot, .ex-cur-ring { display: none !important; }
+  .ex-tilt, .plan.popular { transform: none !important; }
+}

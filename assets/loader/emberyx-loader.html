@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberyx — loading</title>
+<meta name="robots" content="noindex">
+<style>
+  html,body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  #emberyx-loader {
+    position: fixed; inset: 0; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 56%, #29110a 0%, #120805 43%, #070403 76%);
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mark {
+    position: absolute; left: 50%; top: 49%;
+    width: clamp(88px, 21vmin, 227px); aspect-ratio: 288 / 346;
+    transform: translate(-50%, -52%) scale(var(--mark-scale, .96));
+    opacity: var(--mark-opacity, 0);
+    isolation: isolate;
+  }
+  .mark img,.mark::before { position: absolute; width: 100%; height: 100%; inset: 0; }
+  .mark img {
+    object-fit: contain;
+    opacity: var(--mark-solid, 0);
+    filter: brightness(var(--mark-heat, 1)) drop-shadow(0 0 14px #e65b286e);
+    mask-image: radial-gradient(ellipse farthest-corner at 50% 49%,
+      transparent calc(var(--mark-hole,104%) - 9%), #000 var(--mark-hole,104%));
+  }
+  .mark::before {
+    content: "";
+    background: #ffb664;
+    mask: url("./emberyx-loader-mark.svg") center / 100% 100% no-repeat,
+      url("./emberyx-loader-mark.svg") center / 92% 92% no-repeat;
+    mask-composite: exclude;
+    opacity: var(--mark-edge, 0);
+    transform: scale(1.047);
+    filter: blur(.6px);
+  }
+  #emberyx-loader.still { --mark-opacity: 1; --mark-solid: 1; --mark-scale: 1; --mark-hole: 0%; }
+  #emberyx-loader.still canvas { display: none; }
+</style>
+</head>
+<body>
+<div id="emberyx-loader" aria-hidden="true">
+  <canvas id="ex-fire"></canvas>
+  <div class="mark"><img src="./emberyx-loader-mark.svg" width="288" height="346" alt=""></div>
+</div>
+<script>
+/* Adapted from brand/loader/emberyx-loader.html in Emberyx-c/emberyx-hq. */
+(function () {
+  const root = document.getElementById("emberyx-loader");
+  const canvas = document.getElementById("ex-fire");
+  const params = new URLSearchParams(location.search);
+  const frozen = params.has("t") ? Math.min(2.8, Math.max(0, Number(params.get("t")) || 0)) : null;
+  const onset = Number(params.get("start")) || 0;
+  const start = onset > 0 ? onset - performance.timeOrigin : performance.now();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced && frozen === null) { root.classList.add("still"); return; }
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "low-power" });
+  if (!gl) { root.classList.add("still"); return; }
+
+  const VS = `#version 300 es
+  in vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+
+  const FS = `#version 300 es
+  precision highp float;
+  uniform vec2 R; uniform float T;
+  out vec4 O;
+
+  // ---------- noise
+  float h1(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  vec3  h3(vec3 p){ p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
+                    return fract(sin(p) * 43758.5453123); }
+  float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+    return mix(mix(mix(h1(i), h1(i + vec3(1,0,0)), f.x), mix(h1(i + vec3(0,1,0)), h1(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h1(i + vec3(0,0,1)), h1(i + vec3(1,0,1)), f.x), mix(h1(i + vec3(0,1,1)), h1(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float fbm3(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++){ s += a * n3(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= .5; } return s; }
+  float fbm5(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++){ s += a * n3(p); p = p * 2.01 + vec3(5.1, 1.3, 7.7); a *= .5; } return s; }
+
+  float sm(float a, float b, float x){ return smoothstep(a, b, x); }
+  float crackP(){ return sm(.06, .94, T); }
+  float grow()  { return sm(1.0, 1.65, T) * (1. - .62 * sm(1.82, 2.43, T)); }
+  float flash() { return sm(1.0,1.07,T) * exp(-max(T - 1.07, 0.) * 6.) * .56; }
+
+  // ---------- scene constants
+  const vec3 RC = vec3(0., -.66, 0.);
+  const float GY = -1.02;                                   // ground height
+  const vec3 TA = vec3(0., .30, 0.);
+
+  float sdEll(vec3 p, vec3 r){ float k0 = length(p / r), k1 = length(p / (r * r)); return k0 * (k0 - 1.) / k1; }
+  float rockSDF(vec3 p){
+    vec3 q = p - RC;
+    float d = sdEll(q, vec3(1.05, .50, .88));
+    d += (fbm3(q * 1.9) - .5) * .40;
+    d += (fbm3(q * 5.3 + 4.) - .5) * .11;
+    d += (n3(q * 15.) - .5) * .022;
+    d = max(d, -(q.y + .34));
+    return d * .7;
+  }
+  vec3 rockN(vec3 p){ vec2 e = vec2(.003, 0.);
+    return normalize(vec3(rockSDF(p + e.xyy) - rockSDF(p - e.xyy), rockSDF(p + e.yxy) - rockSDF(p - e.yxy), rockSDF(p + e.yyx) - rockSDF(p - e.yyx))); }
+  vec2 vor(vec3 x){ vec3 p = floor(x), f = fract(x); float d1 = 8., d2 = 8.;
+    for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){
+      vec3 b = vec3(i, j, k); vec3 r = b - f + h3(p + b); float d = dot(r, r);
+      if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    return vec2(sqrt(d1), sqrt(d2)); }
+
+  // ---------- fire: turbulent volume rising out of the rock
+  float FH(){ return .30 + 2.05 * grow(); }
+  float fireD(vec3 p, out float h){
+    float g = grow();
+    h = (p.y + .25) / FH();
+    if (h < 0. || h > 1.) return 0.;
+    vec3 q = p; q.y -= T * 2.2;
+    vec3 w = vec3(fbm3(q * 1.7 + vec3(0., 0., T * .45)), fbm3(q * 1.7 + vec3(5.2, 1.3, T * .25)), 0.);
+    float n = fbm5(q * vec3(3.1, 1.75, 3.1) + (w - .5) * 2.6);
+    float rad = (.82 * pow(1. - h, .78) + .02) * (.68 + .32 * g);
+    float r = length(p.xz + (w.xy - .5) * .75 * h) / rad;
+    float f = 1. - r + (n - .5) * (1.15 + 1.4 * h);
+    float d = sm(0., .32, f) * sm(0., .05, h) * (1. - sm(.82, 1., h));
+    d *= .45 + n;
+    return clamp(d, 0., 1.) * g;
+  }
+  vec3 fireCol(float x){ x = clamp(x, 0., 1.25);
+    return vec3(1.55 * pow(x, .55), 1.0 * pow(x, 1.6), .8 * pow(x, 4.2)) * 1.45; }
+
+  // ---------- camera
+  vec3 camRo(){ float a = .16 * sin(T * .11); return vec3(8.3 * sin(a), 1.0 + .05 * sin(T * .17), -8.3 * cos(a)); }
+  mat3 camM(vec3 ro){ vec3 f = normalize(TA - ro), r = normalize(cross(vec3(0, 1, 0), f)); return mat3(r, cross(f, r), f); }
+  const float FOV = 1.95;
+  vec2 project(vec3 p, vec3 ro, mat3 m){ vec3 d = p - ro; vec3 c = vec3(dot(d, m[0]), dot(d, m[1]), dot(d, m[2])); return c.xy * FOV / c.z; }
+
+  vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+
+  void main(){
+    vec2 uv = (gl_FragCoord.xy - .5 * R) / R.y;
+    vec3 ro = camRo(); mat3 M = camM(ro);
+    float g = grow(), cp = crackP(), fl = flash();
+    float heat = exp(-length(uv * vec2(3.4, 1.25)) * 2.4);
+    vec2 warped = uv + vec2(n3(vec3(uv * 15., T * 3.)) - .5, 0.) * heat * g * .032;
+    vec3 rd = normalize(M * vec3(warped, FOV));
+    float flick = .82 + .18 * n3(vec3(T * 6.5, 1., 2.)) + .06 * sin(T * 21.);
+    vec3 L = vec3(0., -.1 + .75 * g, 0.);
+    float LI = 1.15 * cp + 4.0 * g * flick + 4. * fl;
+    vec3 lc = vec3(1., .44, .12);
+
+    vec2 fc = project(vec3(0., .2 + .4 * g, 0.), ro, M);
+    float haze = exp(-length((uv - fc) * vec2(.8, 1.1)) * 2.3);
+    vec3 col = vec3(.010, .005, .004) + vec3(.75, .24, .05) * haze * (.05 * cp + .32 * g * flick + .45 * fl);
+
+    // ---- rock
+    float t = 6.0, hit = 0.;
+    for (int i = 0; i < 60; i++){
+      float d = rockSDF(ro + rd * t);
+      if (d < .0012){ hit = 1.; break; }
+      t += d; if (t > 12.) break;
+    }
+    float tRock = hit > .5 ? t : 1e5;
+
+    // ---- ground (dark volcanic floor lit by the fire)
+    float tG = rd.y < 0. ? (GY - ro.y) / rd.y : 1e5;
+    if (tG < tRock && tG < 30.){
+      vec3 p = ro + rd * tG;
+      vec3 ld = L - p; float dl = length(ld); ld /= dl;
+      float tex = fbm5(vec3(p.xz * 2.2, 1.));
+      vec3 nG = normalize(vec3((n3(vec3(p.xz * 9., 0.)) - .5) * .5, 1., (n3(vec3(p.xz * 9., 5.)) - .5) * .5));
+      float dif = max(dot(nG, ld), 0.);
+      float att = LI / (1. + dl * dl * 1.3);
+      float contact = sm(.15, 1.6, length(p.xz / vec2(1.05, .88)));      // darker under the rock
+      vec3 alb = mix(vec3(.018, .013, .011), vec3(.055, .040, .034), tex);
+      vec3 gc = alb * lc * dif * att * 1.4 * (.35 + .65 * contact);
+      gc += lc * pow(max(dot(reflect(-ld, nG), -rd), 0.), 24.) * att * .05 * tex;
+      // glowing cinders scattered near the rock
+      float cin = sm(.93, .99, fbm3(vec3(p.xz * 4., 3.)) + .25) * (1. - sm(1.2, 2.4, length(p.xz)));
+      gc += fireCol(.55 + .3 * flick) * cin * (.35 * cp + .9 * g) * .35;
+      col = mix(gc, col, sm(4., 12., tG));
+    }
+
+    if (hit > .5){
+      vec3 p = ro + rd * t, q = p - RC;
+      vec3 n = rockN(p);
+      n = normalize(n + (vec3(n3(q * 38.), n3(q * 38. + 5.), n3(q * 38. + 9.)) - .5) * .45);   // fine pitting
+      vec3 ld = L - p; float dl = length(ld); ld /= dl;
+      float dif = max(dot(n, ld), 0.);
+      float att = LI / (1. + dl * dl * 1.5);
+      float rim = pow(1. - max(dot(n, -rd), 0.), 3.5);
+      float ao = clamp(.45 + .55 * (rockSDF(p + n * .1) / .1), 0., 1.);
+      float tex = fbm5(q * 5.5);
+      vec3 alb = mix(vec3(.022, .018, .016), vec3(.075, .058, .050), sm(.35, .7, tex)) * (.75 + .5 * n3(q * 26.));
+      vec3 rc = alb * (lc * dif * att * 1.7 + vec3(.8, .3, .08) * rim * (.06 + .45 * g) + .012) * (.5 + .5 * ao);
+      vec3 hv = normalize(ld - rd);
+      rc += lc * pow(max(dot(n, hv), 0.), 55.) * att * .07 * sm(.5, .8, tex);
+      // lava cracks: warped cell edges, only some of them open, uneven width
+      vec3 cq = q * vec3(2.0, 2.4, 2.0) + (vec3(fbm3(q * 3.), fbm3(q * 3. + 4.), fbm3(q * 3. + 8.)) - .5) * .9;
+      vec2 v = vor(cq + 3.);
+      float e = v.y - v.x;
+      float openMask = sm(.32, .55, n3(q * 2.3 + 11.)) * cp;
+      openMask *= .6 + .4 * sm(-.3, .4, q.y + .2);
+      float cw = (.020 + .045 * g) * (.45 + 1.1 * n3(q * 6.));
+      float crack = (1. - sm(0., cw, e)) * openMask;
+      float core = (1. - sm(0., cw * .35, e)) * openMask;
+      float bleed = (1. - sm(0., cw * 4., e)) * openMask;
+      float heat = .48 + .22 * g + .25 * fl;
+      rc *= 1. - .6 * crack;
+      rc += fireCol(heat) * crack * .75 + fireCol(heat + .1) * core * .6 + fireCol(.42) * bleed * .18;
+      col = rc;
+    }
+
+    // ---- fire volume
+    vec3 acc = vec3(0.); float al = 0.;
+    float t0 = 6.6, t1 = min(10.2, tRock);
+    const int NS = 32;
+    float stp = (t1 - t0) / float(NS);
+    float jit = h1(vec3(gl_FragCoord.xy, fract(T * 7.))) * stp;
+    if (g > .001){
+      for (int i = 0; i < NS; i++){
+        float tt = t0 + jit + float(i) * stp;
+        if (tt > t1) break;
+        vec3 p = ro + rd * tt;
+        if (abs(p.x) > 1.3 || abs(p.z) > 1.3 || p.y < -.3 || p.y > 2.) continue;
+        float h; float d = fireD(p, h);
+        if (d > .003){
+          float temp = d * (1.05 - .7 * h) + .1 * fl;
+          acc += fireCol(temp) * d * (1. - al) * stp * 4.6;
+          al += d * stp * 1.1 * (1. - al);
+          if (al > .96) break;
+        }
+      }
+    }
+    col = col * (1. - al) + acc;
+
+    // ---- embers: varied size and brightness, drifting up with turbulence
+    for (int i = 0; i < 48; i++){
+      float fi = float(i);
+      vec3 s = h3(vec3(fi, 1.3, 7.1));
+      float life = 1.4 + 2.0 * s.x;
+      float k = mod(T + s.y * life, life) / life;
+      float on = max(g, .18 * cp);
+      vec3 p = vec3((s.x - .5) * 1.2, -.3 + k * (1.6 + 1.8 * s.z), (s.z - .5) * 1.0);
+      float release = sm(2.39, 2.8, T);
+      p.x += (s.x - .5) * release * 8.;
+      p.y += (s.z - .38) * release * 4.2;
+      p.x += (n3(vec3(fi, k * 3., 1.)) - .5) * 1.1 * k; p.z += (n3(vec3(fi, k * 3., 9.)) - .5) * .6 * k;
+      vec2 sp = project(p, ro, M);
+      vec2 dv = (uv - sp) * vec2(1., .55);                  // slight vertical streak
+      float dd = dot(dv, dv);
+      float sz = mix(60000., 14000., s.y * s.y);
+      float b = exp(-dd * sz) * 2.4 + exp(-dd * 1500.) * .12;
+      col += fireCol(1.05 - k * .55) * b * (1. - k) * sm(0., .1, k) * on * (.4 + .6 * s.z);
+    }
+
+    col += vec3(1., .5, .18) * fl * haze * 1.1;
+    col = aces(col * 1.2);
+    col *= 1. - .5 * sm(.4, 1.15, length(uv * vec2(.8, 1.)));
+    col += (h1(vec3(gl_FragCoord.xy, fract(T) * 91.)) - .5) * .016;
+    // Match the wrapper's near-black edge without a visible canvas rectangle.
+    col *= 1. - .65 * sm(.48, 1.05, length(uv * vec2(.89, 1.)));
+    O = vec4(col, 1.);
+  }`;
+
+  function compile(type, src){
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  let prog;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  } catch (e) {
+    console.error("Emberyx loader: WebGL shader failed, showing fallback", e);
+    root.classList.add("still"); return;
+  }
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const uR = gl.getUniformLocation(prog, "R"), uT = gl.getUniformLocation(prog, "T");
+
+  let scale = Math.min(.64, Math.sqrt(146000 / (innerWidth * innerHeight)));
+  const ease = (from, to, t) => {
+    const x = Math.min(1, Math.max(0, (t - from) / (to - from)));
+    return x * x * (3 - 2 * x);
+  };
+  function resize() {
+    canvas.width = Math.max(2, Math.round(innerWidth * scale));
+    canvas.height = Math.max(2, Math.round(innerHeight * scale));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  function draw(t) {
+    const reveal = ease(1.96, 2.38, t);
+    const edge = ease(1.8, 2.06, t) * (1 - ease(2.08, 2.41, t));
+    const crisp = ease(2.08, 2.4, t);
+    root.style.setProperty("--mark-opacity", String(Math.max(reveal, edge)));
+    root.style.setProperty("--mark-solid", String(ease(1.96, 2.24, t)));
+    root.style.setProperty("--mark-hole", 100 * (1 - reveal) + "%");
+    root.style.setProperty("--mark-edge", String(edge));
+    root.style.setProperty("--mark-heat", String(1 + .75 * reveal * (1 - crisp)));
+    root.style.setProperty("--mark-scale", String(.91 + .09 * crisp));
+    gl.uniform2f(uR, canvas.width, canvas.height);
+    gl.uniform1f(uT, t);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  resize();
+  addEventListener("resize", () => { resize(); if (frozen !== null) draw(frozen); });
+  canvas.addEventListener("webglcontextlost", () => root.classList.add("still"), {once:true});
+  if (frozen !== null) { draw(frozen); return; }
+
+  let last = 0;
+  let slow = 0;
+  function frame(now) {
+    const age = (now - start) / 1000;
+    if (age >= 2.8 || gl.isContextLost()) return;
+    if (last && now - last > 51 && ++slow === 3 && scale > .19) {
+      scale *= .73;
+      resize();
+    }
+    if (now - last >= 1000 / 36) { draw(Math.max(0, age)); last = now; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

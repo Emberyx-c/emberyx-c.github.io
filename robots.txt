@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://emberyx.co.uk/sitemap.xml

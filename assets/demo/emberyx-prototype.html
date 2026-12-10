@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f1a17">
+<meta name="robots" content="noindex">
+<meta name="description" content="Emberyx — restaurant customer retention with a single QR code. Interactive prototype (synthetic demo).">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Emberyx — Restaurant Customer Retention System — Interactive Prototype</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#12100e;color:#f5efe6;line-height:1.5}
+header{background:#1f1a17;color:#fff;padding:28px 20px;text-align:center;border-bottom:3px solid #b3341a}
+header h1{margin:0;font-size:34px;letter-spacing:1px} header .tag{font-size:22px;font-weight:800;color:#ffe27a;margin:8px 0}
+header p{margin:6px auto;max-width:820px;color:#e6f4ea}
+.price{display:inline-block;background:#f2b705;color:#222;padding:6px 14px;border-radius:999px;font-weight:800;margin-top:8px}
+main{max-width:1100px;margin:0 auto;padding:20px}
+section{background:#1e1b18;border:1px solid #3a332c;border-radius:14px;padding:18px;margin:16px 0}
+h2{margin:0 0 10px;color:#ffe27a;font-size:21px} h3{margin:14px 0 8px;color:#7dd8a6}
+p,li{font-size:15px} .muted{color:#c9bdaa;font-size:13px} .pill{display:inline-block;background:#2c2823;border:1px solid #555;padding:4px 10px;border-radius:999px;font-size:13px;margin:3px}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#1e7a4c;color:#fff;margin:4px}
+button:hover{filter:brightness(1.15)} button.active{background:#f2b705;color:#222} button.secondary{background:#3a332c;color:#fff;border:1px solid #666}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:#26211d;border:1px solid #444;border-radius:12px;padding:14px}
+.card b{color:#ffe27a} .big{font-size:32px;font-weight:900;color:#7dd8a6}
+.agents{display:flex;flex-wrap:wrap;gap:8px}
+.agent{border:2px solid #555;background:#26211d;border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;min-width:130px}
+.agent.active{border-color:#f2b705;background:#3d2f10} .agent small{display:block;color:#c9bdaa}
+.trace{list-style:none;padding:0;margin:0}
+.trace li{display:flex;gap:12px;background:#26211d;border:1px solid #444;border-left:5px solid #1e7a4c;border-radius:10px;padding:10px;margin:8px 0}
+.trace li.dim{opacity:.35} .trace li.failed{border-left-color:#e5484d;background:#3a1d1d}
+.stepnum{background:#1e7a4c;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.conf{margin-left:auto;font-weight:800;color:#7dd8a6;white-space:nowrap} .conf.low{color:#ff9a9a}
+.switch{display:flex;gap:10px;align-items:flex-start;background:#26211d;border:1px solid #444;border-radius:10px;padding:12px;margin:8px 0}
+.switch input{transform:scale(1.5);margin-top:4px}
+.loop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;text-align:center}
+.loop span{background:#1e7a4c;color:#fff;padding:10px 12px;border-radius:999px;font-weight:700;font-size:13px}
+.loop i{color:#f2b705;font-style:normal;font-weight:900}
+#chatlog{background:#111;height:220px;overflow:auto;border:1px solid #444;border-radius:10px;padding:12px;margin:10px 0}
+.msg{margin:8px 0;padding:9px 11px;border-radius:10px;max-width:92%} .msg.user{background:#1e7a4c;margin-left:auto;text-align:right} .msg.ai{background:#2c2823;border:1px solid #555}
+.msg.flag{background:#5a1f1f;border:1px solid #e5484d}
+input[type=text],input[type=date]{width:100%;padding:11px;border-radius:10px;border:1px solid #666;background:#111;color:#fff;font-size:15px}
+.bar-row{display:grid;grid-template-columns:140px 1fr 90px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.bar{height:22px;background:#f2b705;border-radius:6px;min-width:4px} .bar.rec{background:#1e7a4c}
+footer{text-align:center;color:#c9bdaa;padding:22px;font-size:13px}
+footer a{color:#ffe27a} .ok{color:#7dd8a6;font-weight:700} .bad{color:#ff9a9a;font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 0}
+.tabs button{background:#26211d;border:1px solid #555;color:#f5efe6}
+.tabs button.active{background:#f2b705;color:#222;border-color:#f2b705}
+.sugg{border:2px solid #1e7a4c} .sugg.blocked{border-color:#e5484d;background:#3a1d1d;opacity:.92}
+.chip{display:inline-block;background:#1e7a4c;color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;margin:3px}
+.chip.bad{background:#5a1f1f;border:1px solid #e5484d} .chip.warn{background:#3d2f10;border:1px solid #f2b705;color:#ffe27a}
+.chip button{background:none;border:0;color:inherit;padding:0 0 0 6px;margin:0;font-size:14px}
+.blocknote{background:#5a1f1f;border:1px solid #e5484d;border-radius:10px;padding:10px;margin:8px 0}
+.kv{display:flex;justify-content:space-between;border-bottom:1px dashed #444;padding:6px 0}
+@media(max-width:640px){header h1{font-size:26px}.bar-row{grid-template-columns:100px 1fr 70px}}
+
+#live,#tabAll,#tabDash,#tabOffers,#tabStudent,#tabMember,#tabV4,#tabPeak,#tabV7,#tabV8 {display:none!important}
+section[data-view]:not([data-view="journey"],[data-view="chat"],[data-view="menu"],[data-view="suggestions"]){display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Emberyx guest demo</h1>
+<p>Choose a guest scenario and run it from scan to return. Use sample details only. Everything in this prototype is simulated.</p>
+</header>
+<main>
+
+<section id="live">
+<h2>📡 Live data — honest status</h2>
+<div class="grid">
+<div class="card"><b>Prototype data</b><p>All restaurant, menu, customer and loyalty data in this file is <b>synthetic / simulated</b>. No live restaurant feed is connected here and none is faked.</p><p>The backend's <code>/live-check</code> endpoint is where a real public restaurant check is attempted. This front-end is a demo only.</p><p class="muted">Do not treat points, codes, orders or reminders in this prototype as real bookings, payments or messages.</p></div>
+</div>
+</section>
+
+<nav class="tabs" aria-label="Prototype views">
+<button class="active" id="tabAll" onclick="showView('all')">All views</button>
+<button id="tabJourney" onclick="showView('journey')">Journey &amp; trace</button>
+<button id="tabChat" onclick="showView('chat')">AI chat menu</button>
+<button id="tabMenu" onclick="showView('menu')">Full menu</button>
+<button id="tabSugg" onclick="showView('suggestions')">Suggestions</button>
+<button id="tabDash" onclick="showView('dashboard')">Loyalty dashboard</button>
+<button id="tabOffers" onclick="showView('offers')">Offers &amp; Nearby</button>
+<button id="tabStudent" onclick="showView('student')">Student offers</button>
+<button id="tabMember" onclick="showView('membership')">Membership</button>
+<button id="tabV4" onclick="showView('v4')">v4 — Bookings, Ordering &amp; more</button>
+<button id="tabPeak" onclick="showView('peak')">Peak &amp; Unique</button>
+<button id="tabV7" onclick="showView('v7')">v7 — Games, NFC, Shared Tab &amp; Live Floor</button>
+<button id="tabV8" onclick="showView('v8')">v8 — Pre-order, Waitlist, Gift Cards &amp; more</button>
+</nav>
+
+
+<section data-view="journey">
+<h2>1 · Choose a customer scenario</h2>
+<p class="muted">Click a scenario — it runs its own journey in the trace below. Chrish is the main demo customer (the owner). Babitha mirrors the second reel’s guest.</p>
+<div id="scenarios"></div>
+<div class="card" id="scenarioDetail"></div>
+<p><button onclick="runJourney()">▶ Run journey</button> <button class="secondary" onclick="resetAll()">Reset</button>
+<span id="runStatus" class="pill">Ready — press Run journey</span></p>
+</section>
+
+<section data-view="journey">
+<h2>2 · The 8 agents — click to filter the trace</h2>
+<p class="muted">Click an agent to highlight only its steps. Click again to clear the filter.</p>
+<div class="agents" id="agents"></div>
+</section>
+
+<section data-view="journey">
+<h2>3 · Live trace — 10 steps, agent, skill/action, confidence</h2>
+<ol class="trace" id="trace"><li><div><b>No journey run yet.</b> Choose a scenario and press “Run journey”.</div></li></ol>
+<div class="grid" id="outcomes"></div>
+</section>
+
+<section data-view="chat">
+<h2>4 · AI chat menu — ask about the menu</h2>
+<p>Try: <button class="secondary" onclick="ask('gluten-free chicken?')">gluten-free chicken?</button> <button class="secondary" onclick="ask('What chicken dishes do you have?')">What chicken dishes?</button> <button class="secondary" onclick="ask('something spicy and mysterious?')">something spicy and mysterious?</button> <button class="secondary" onclick="ask('vegan dessert?')">vegan dessert?</button></p>
+<p>Customise in plain words — try: <button class="secondary" onclick="ask('remove onions, add extra chicken')">remove onions, add extra chicken</button> <button class="secondary" onclick="ask('I don\'t want gluten')">I don't want gluten</button> <button class="secondary" onclick="ask('I want it spicy')">I want it spicy</button> <button class="secondary" onclick="ask('no dairy')">no dairy</button> <button class="secondary" onclick="ask('add extra chicken')">add extra chicken</button></p>
+<p class="muted">Customising applies to the dish currently selected in <b>Suggestions</b> (default: Grilled Lemon Chicken, Chrish's dish). Say a dish name first to switch dish, e.g. “Chicken Tikka Masala — remove onions”.</p>
+<div id="chatlog" role="region" aria-label="Menu chat transcript" tabindex="0" aria-live="polite"><div class="msg ai">👋 Hi, I'm Emberyx Menu AI. Ask me about chicken dishes, gluten-free options, or anything on the menu. If I'm under <b>85% confident</b> I will <b>not</b> auto-add — I'll show the static menu and get staff help instead.</div></div>
+<div style="display:flex;gap:8px"><input type="text" id="chatInput" placeholder="e.g. gluten-free chicken?" onkeydown="if(event.key==='Enter')sendChat()"><button onclick="sendChat()">Ask</button></div>
+<p id="chatResult" class="muted"></p>
+<p class="muted"><b>85% confidence gate:</b> ≥85% = recommendation may be auto-added to the order. &lt;85% = no auto-add, static menu + staff help, flagged for review. This is shown visibly in the chat and in the trace.</p>
+</section>
+
+<section data-view="suggestions" id="suggestionsSection">
+<h2>🍽️ Suggestions — food suggestions &amp; customisation</h2>
+<p>Suggested dishes based on past orders and your stored preferences. Customise any dish in the AI chat in plain words (“remove onions”, “add extra chicken”, “I don't want gluten”) or with the buttons below. Allergy / dietary removals are <b>hard constraints</b> — the Safety agent blocks any conflicting suggestion and explains why.</p>
+<h3>Your customised dish</h3>
+<div class="card" id="customDish"><b>Grilled Lemon Chicken</b> — £14.95<br>Char-grilled chicken, lemon butter, seasonal greens. Gluten-free.<br><span class="muted">No customisations yet. Use the AI chat or the buttons on a suggestion below.</span></div>
+<h3>Suggested for you</h3>
+<div class="grid" id="suggestions"></div>
+<h3>Blocked by the Safety agent</h3>
+<div id="blockedList"><p class="muted">Nothing blocked right now.</p></div>
+<h3>Your preference profile — stored in-page state</h3>
+<p class="muted">Likes, dislikes and allergies are remembered for your next visit / next scenario run, so the AI suggests dishes matching “I want this” history and avoids “I don't want this” items. In the real backend this profile is <b>encrypted at rest</b>; in this front-end demo it lives only in this page's memory (nothing is sent anywhere) and resets when the page reloads.</p>
+<div class="card" id="prefProfile"></div>
+<p><button class="secondary" onclick="resetPrefs()">Reset preference profile</button> <button class="secondary" onclick="showView('chat')">Open AI chat to customise</button></p>
+<h3>Past orders this profile is based on</h3>
+<p id="pastOrders" class="muted"></p>
+</section>
+
+<section data-view="menu" id="menuSection">
+<h2>🍽️ Browse the full menu</h2>
+<p>Chrish's Bistro — synthetic demo menu: <b>56 dishes, 7 cuisines</b> in the live backend (British, Indian, Italian, Chinese, Mexican, Middle Eastern, International). This prototype page carries a 15-dish slice of it below — the full menu, owner editor and CSV import/export live in the backend (<code>GET /menu</code>, <code>emberyx-web/menu.html</code> and the owner dashboard). Filter by section, cuisine, dietary or allergen; click a dish for its allergens in full. Dishes your profile is allergic to are marked blocked by the Safety agent.</p>
+<p>
+<label>Section <select id="menuFilterSection" onchange="renderMenuBrowser()"><option value="">All sections</option></select></label>
+<label>Cuisine <select id="menuFilterCuisine" onchange="renderMenuBrowser()"><option value="">All cuisines</option></select></label>
+<label>Dietary <select id="menuFilterDietary" onchange="renderMenuBrowser()"><option value="">Any</option><option value="vegan">Vegan</option><option value="vegetarian">Vegetarian</option><option value="gluten-free">Gluten-free</option><option value="halal">Halal</option></select></label>
+<label>Hide dishes containing <select id="menuFilterHide" multiple size="4" onchange="renderMenuBrowser()"></select></label>
+<label>Search <input type="search" id="menuFilterSearch" placeholder="Dish, ingredient, cuisine…" oninput="renderMenuBrowser()"></label>
+<button class="secondary" onclick="clearMenuFilters()">Clear filters</button>
+</p>
+<p id="menuBrowserSummary" class="muted"></p>
+<div id="menuBrowser"></div>
+<div id="menuDishDetail" aria-live="polite"></div>
+<p class="muted">Allergen note: always confirm allergens with staff when you order. The AI chat checks allergens too, with a hard block (ERR-ALL-403) on unsafe dishes. In the live service the owner can hide a dish — it then leaves this menu at once and can never be recommended or ordered.</p>
+</section>
+
+<section data-view="dashboard">
+<h2>5 · Loyalty dashboard &amp; retention loop</h2>
+<div class="grid">
+<div class="card"><div class="muted">Loyalty points</div><div class="big" id="dPoints">170</div><div class="muted">Chrish — after redemption</div></div>
+<div class="card"><div class="muted">Active code</div><div class="big" id="dCode" style="font-size:24px">CH-7K2Q</div><div class="muted">Free appetiser · valid 14 days</div></div>
+<div class="card"><div class="muted">Visits / Referrals</div><div class="big" id="dVisits">3 / 1</div><div class="muted">Next reward at 200 points: free dessert</div></div>
+<div class="card"><div class="muted">Next reward</div><div class="big" style="font-size:20px">Free dessert at 200 pts</div><div class="muted">30 points to go · Bring-a-friend: 20% off for both</div></div>
+</div>
+<h3>Retention loop</h3>
+<div class="loop"><span>1 · Scan QR</span><i>→</i><span>2 · Capture</span><i>→</i><span>3 · Order</span><i>→</i><span>4 · Review</span><i>→</i><span>5 · Remind</span><i>→</i><span>6 · Return</span><i>→</i><span>7 · Refer</span><i>→</i><span>↻ Repeat</span></div>
+<p class="muted">Chrish's loop (the first reel's demo, with Chrish as the guest): scan → free appetiser on next visit → AI menu → dine → 5★ Google review → birthday text (1 week before, then +7 days) → returns, redeems, points rise to 170 → bring-a-friend discount → friend repeats the loop.</p>
+</section>
+
+<section data-view="dashboard">
+<h2>6 · Failure-injection switches — break it on purpose</h2>
+<p class="muted">Toggle a switch, then press “Run journey”. Each switch actually changes the run — see the trace and outcomes change.</p>
+<label class="switch"><input type="checkbox" id="swSms"><span><b>SMS gateway down</b> — reminders queue + retry; no message is lost. Trace step 8 becomes QUEUED, outcome shows “2 reminders queued, retry in 15 min”.</span></label>
+<label class="switch"><input type="checkbox" id="swQr"><span><b>QR code expired</b> — code rejected with <code>ERR-QR-410</code>; a fresh code is offered instead of the reward.</span></label>
+<label class="switch"><input type="checkbox" id="swLow"><span><b>AI menu low confidence</b> — forced low-confidence answer: no auto-add, static menu + staff help, flagged for review.</span></label>
+<label class="switch"><input type="checkbox" id="swDup"><span><b>Duplicate capture</b> — same phone scanned twice → <code>ERR-DUP-409</code>, records merged, no double reward.</span></label>
+</section>
+
+<section data-view="dashboard">
+<h2>7 · Error analysis — ILLUSTRATIVE prototype sample, not real data</h2>
+<p><b>⚠️ This chart is an illustrative prototype sample, not measured live data.</b> It shows a plausible pattern for discussion only — errors per 1,000 journeys by agent, with recovery rates. No real restaurant has been measured.</p>
+<div id="chart"></div>
+<p class="muted">Reading: Capture has the most errors in this sample (duplicate scans), but Safety/Security recovers least often in the sample because blocked attempts are intentionally not retried. Treat every number here as made-up for the prototype.</p>
+</section>
+
+<section data-view="offers" id="offersSection">
+<h2>🎁 Offers &amp; Nearby — Google Places + Offers Suggestion Engine (v3)</h2>
+<p class="muted">Places below are <b>labelled mock data</b> (the backend's Google Places mock) — not live Places data. Live Places needs a <code>GOOGLE_PLACES_API_KEY</code> in the backend; without it the engine ranks mock places exactly as it would rank live ones. Offers shown are owner-created offers plus Emberyx system templates — no offer is invented for a real restaurant.</p>
+<p><button onclick="useMyLocation()">📍 Use my location</button> <span id="locStatus" class="pill">Location: central London (demo default, 51.5149, −0.0916)</span></p>
+<h3>Nearby restaurants</h3>
+<div class="grid" id="nearbyPlaces"></div>
+<h3>Suggested offers for you — with reasons</h3>
+<p class="muted">Ranked by what you liked, distance, rating, birthday and loyalty. An offer is auto-appliable only at <b>≥85% confidence</b> — the same 85% gate as the menu. Allergy-conflicting offers are blocked, never suggested.</p>
+<div class="grid" id="offerSuggestions"></div>
+<div id="offerBlocked"></div>
+<h3>Owner: create an offer (demo — in-page only)</h3>
+<p class="muted">In the real system the owner creates offers in the dashboard (<code>POST /offers</code>, owner-only) with validity dates, single-use and terms. Here it only adds to this page.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="newOfferTitle" placeholder="Offer title, e.g. Weekday lunch — 20% off" style="flex:2;min-width:220px"><input type="text" id="newOfferValue" placeholder="Value, e.g. 20% off" style="flex:1;min-width:120px"><button onclick="createOffer()">Create offer</button></div>
+<p class="muted">📱 <b>Guest web / PWA:</b> this page is a single self-contained file that works on mobile from a QR scan — no app download. Add it to your home screen from your browser's share menu for an app-like launch (theme colour #1e7a4c). It works offline once loaded, except the live-data panel, which always says honestly when it has no live feed.</p>
+</section>
+
+<section data-view="student" id="studentSection">
+<h2>🎓 Student offers — UK students (v3)</h2>
+<p class="muted">Student offers only ever go to <b>verified</b> students. Verification routes: <b>.ac.uk university email</b> (built — code/link) and <b>student ID shown in-restaurant</b> (built — staff confirm in the dashboard). <b>UNiDAYS, Student Beans and TOTUM are scaffolds only</b> — labelled “coming soon / partnership needed” below; no live integration, partnership, account or API key exists for any of them.</p>
+<div class="grid">
+<div class="card"><b>Verify as a student (demo)</b><br>
+<button onclick="verifyStudent('ac_uk_email')">Verify with .ac.uk email</button>
+<button onclick="verifyStudent('student_id_shown')">Show student ID in-restaurant</button><br><br>
+<button onclick="verifyStudent('unidays')">UNiDAYS — coming soon</button>
+<button onclick="verifyStudent('student_beans')">Student Beans — coming soon</button>
+<button onclick="verifyStudent('totum')">TOTUM — coming soon</button>
+<p id="studentStatus" class="muted">Not verified — student offers are hidden until you verify.</p>
+<p class="muted">UNiDAYS / Student Beans / TOTUM need a live partnership and API credentials before they can verify anyone. The backend has the adapter interface and a mock verification path for tests only.</p></div>
+<div class="card"><b>🎓 Student offers near me <span class="pill" id="studentBadge">Student badge: not verified</span></b><br>
+<label><input type="checkbox" id="studentFilter" checked onchange="renderStudent()"> Show only student offers</label>
+<div id="studentOffers"><p class="muted">Verify as a student to see student offers.</p></div>
+<p class="muted">Offer types (owner-configurable): 10–20% student discount, student lunch deal, 2-for-1, free drink with a student meal, Freshers' Week, exam-season deal. Valid term-time / academic year (to 31 August), single-use, and no-stacking unless the owner allows it. Allergy hard-block still applies.</p></div>
+<div class="card"><b>🎓 Student membership</b><div id="studentMembershipCard"><p class="muted">Not a student member yet — verify as a student above and student membership activates with it.</p></div>
+<p class="muted">A student member keeps their normal membership tier and points, and gets the Gratessa benefits as a base plus student benefits: 10–20% student discount (owner sets %), student lunch deal, 2-for-1, free drink with a student meal, Freshers' Week and exam-season deals, and double points on student visits. Student discount does <b>not</b> stack with a tier % off unless the owner allows stacking. Student membership expires on <b>31 August</b> and must be re-verified — after expiry the student benefits stop, but the normal tier and points stay.</p></div>
+</div>
+</section>
+
+<section data-view="membership" id="membershipSection">
+<h2>👑 Membership — free to join via QR (v3)</h2>
+<p class="muted">Membership is free to join via the QR code. Tiers are earned from visits / points / spend and are owner-configurable — the defaults below are templates, not a promise to any real restaurant.</p>
+<div class="grid">
+<div class="card"><b>Your membership</b><div id="membershipCard"></div>
+<button onclick="joinMembership()">Join membership (free)</button>
+<p id="studentMemberNote" class="muted"></p>
+<p class="muted">Optional paid membership (£9.99/month, monthly free appetiser + 10% off always) is an owner-enabled option, not the default — it uses Stripe test-mode in the backend and moves no money.</p></div>
+<div class="card"><b>Member-only offers</b><div id="memberOffers"></div>
+<p class="muted">Member-only offers stack only as the owner allows. Student + member can combine, but no double-discount unless the owner allows stacking. Allergy hard-block still applies.</p></div>
+<div class="card"><b>Tiers &amp; benefits (owner-configurable)</b><ul>
+<li><b>Gratessa</b> (free, on join): loyalty points on every visit, birthday reminder, birthday treat, free appetiser reward code on joining, member-only offers, AI menu recommendations</li>
+<li><b>Gratiyx</b> (5 visits or 500 points): everything in Gratessa, plus 10% off always, monthly free drink, double points on weekdays, priority for member-only offers</li>
+<li><b>Cheriyx</b> (10 visits or 1,000 points): everything in Gratiyx, plus 15% off always (replaces 10%), monthly free dessert or drink, priority booking, exclusive menu previews, free birthday dessert</li>
+<li><b>Honoryx</b> (owner-invited or high spend): everything in Cheriyx, plus 20% off always (replaces 15%), monthly free treat, invite-only events / tasting nights, first access to new dishes, bring-a-friend reward, dedicated welcome on arrival</li>
+</ul><p class="muted">Benefits are templates — the owner can change them per tier in the dashboard. Monthly benefits reset each calendar month; the joining free appetiser is used once. Tiers are reviewed annually — if a guest no longer meets the threshold at review, they drop one tier. Gratessa is the floor.</p></div>
+</div>
+</section>
+
+<section data-view="dashboard">
+<h2>8 · Security &amp; consent</h2>
+<div class="grid">
+<div class="card"><b>Encrypted (at rest &amp; in transit — in the real system)</b><ul><li>Name, phone, email, birthday — PII fields</li><li>Loyalty codes &amp; points balance</li><li>Preference profile (likes / dislikes / allergies) — encrypted at rest in the real backend</li><li>Review text before posting</li></ul><p class="muted">This front-end demo stores nothing and sends nothing anywhere.</p></div>
+<div class="card"><b>Consent</b><p><label><input type="checkbox" id="consent" checked style="transform:scale(1.4)"> I opt in to SMS / birthday reminders</label></p><p id="consentNote" class="ok">Opted in — reminders will be scheduled in the run.</p><p class="muted">Opting out must stop reminders in the run: toggle it off, run the journey, and step 8 will show “SKIPPED — opted out” with no reminders scheduled.</p></div>
+<div class="card"><b>🎬 Promo video — coming soon (Higgsfield)</b><p>The 35-second promo for this loop is storyboarded in <b>emberyx-media/promo-storyboard.md</b> — 5 shots, 6–8 seconds each, consistent character “Chrish” via Higgsfield Soul ID, minimalist white-on-black style. Shot list: (1) guest scans QR, (2) AI menu chat — gluten-free chicken, (3) 5-star review prompt, (4) birthday text arrives, (5) return + redeem + bring-a-friend. Tagline: <b>ONE SCAN. A CUSTOMER FOR LIFE.</b></p><p class="muted">No video has been generated yet — that needs a Higgsfield account, a $5 minimum prepaid balance and an API key. See <b>emberyx-media/higgsfield-brief.md</b> and <b>emberyx-media/higgsfield_client.py</b>. Higgsfield makes the video only; it is not a database, SMS, LLM, payments or auth platform.</p></div>
+<div class="card"><b>Demo notice</b><p>Front-end demo with <b>synthetic data only</b>. No real customer data, no real SMS, no real Google review is sent. Chrish, CH-7K2Q and the menu are synthetic demo data (Babitha mirrors the second reel's guest, Emily).</p></div>
+</div>
+</section>
+<section data-view="v4" id="v4Section">
+<h2>📅 v4 — Bookings, Wi-Fi, Ordering, Reviews, CRM, Wallet, Square &amp; AI chat</h2>
+<p class="muted">Demo panels for the v4 backend (API endpoints in <code>emberyx/v4_api.py</code>). This page itself stores nothing and sends nothing — the full working versions live in the <b>emberyx-web</b> guest web app and owner dashboard. Payments here are test-mode, Wi-Fi is a mock portal, reviews are labelled mock/imported, Square is sandbox/mock.</p>
+<div class="grid">
+<div class="card"><b>📅 Bookings — now with specific tables</b><p>Check a slot, book a table, change or cancel — no double-booking (<code>ERR-BOOK-409</code>). Pick a table by number (T1 window/quiet, T2 near bar, T3 booth/quiet, T4 window/high chair, T5 outdoor, T6 window/booth held for members) or tick preferences — window, booth, quiet, outdoor, wheelchair accessible, near entrance, near bar, away from kitchen, high chair, baby friendly — and the best free table is matched, with the match explained. If your table is taken you get the closest match and the reason, not just a failure. Add an occasion (birthday, anniversary) and staff see it on the live floor. Cheriyx / Honoryx get first pick of preferred tables.</p><label>Date <input type="date" id="bkDate" value="2026-12-10"></label> <label>Time <input type="time" id="bkTime" value="19:00"></label> <label>Party <input type="number" id="bkParty" value="2" min="1" max="12" style="width:60px"></label><br><label>Table <select id="bkTable"><option value="">Best match for me</option><option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option><option>T6</option></select></label> <label>Preferences <input id="bkPrefs" placeholder="window, quiet" style="width:140px"></label> <label>Occasion <input id="bkOccasion" placeholder="birthday" style="width:110px"></label><br><button onclick="demoBooking()">Check availability (demo)</button><p id="bkResult" class="muted">Tables: 2× 2-top, 2× 4-top, 2× 6-top (one 6-top held for members).</p></div>
+<div class="card"><b>📶 Wi-Fi capture</b><p>Guest joins the restaurant Wi-Fi via Emberyx: name + email/phone, consent-first. No consent = Wi-Fi still works, no marketing. GDPR/PECR wording shown on the portal. Mock portal — no real router integration.</p><p><b>SSID (demo):</b> Emberyx-Guest</p><button onclick="demoWifi()">Show Wi-Fi portal (demo)</button><p id="wifiResult" class="muted"></p></div>
+<div class="card"><b>🍽️ Ordering</b><p>Browse the menu, add / customise, cart total, table / takeaway / delivery, status received → preparing → ready → served, kitchen ticket. Allergy hard-block (<code>ERR-ALL-403</code>) applies to every item.</p><button onclick="demoOrder()">Order Grilled Lemon Chicken (demo)</button><p id="orderResult" class="muted"></p></div>
+<div class="card"><b>💳 Payment methods</b><p>Card (Stripe, saved cards), Apple Pay, Google Pay, PayPal (sandbox), Klarna / Clearpay (scaffold), cash on collection / pay at table, reward-code redemption. All test-mode / sandbox until real accounts exist — no money moves.</p><p class="muted">Try it: <code>POST /orders/{id}/pay</code> with <code>method</code> = card, apple_pay, google_pay, paypal, klarna, clearpay, cash or reward_code.</p></div>
+<div class="card"><b>⭐ Review management</b><p>Reviews from Google, Tripadvisor and Facebook (labelled mock/imported — no live platform API), average + count by source, low-rating alerts (&lt;3 stars), staff-drafted replies approved by a named staff member. Happy guests (4–5★) are prompted for a Google review.</p></div>
+<div class="card"><b>📣 Marketing CRM</b><p>Guest list with visits / points / tier / student status. Segments: new, regular, lapsed, birthday this month, student, Honoryx. Campaign builder (SMS / WhatsApp / email) sends only to a segment, skips opted-out guests, dry-run stub until Twilio is configured.</p></div>
+<div class="card"><b>👛 Wallet loyalty</b><p>Apple Wallet / Google Wallet pass template: tier, points, stamps (1 stamp per 100 points), QR code. Labelled unsigned template — no Apple/Google developer certificate claimed. Pass updates when points change.</p></div>
+<div class="card"><b>🟧 Square integration</b><p>Square adapter, sandbox by default (<code>SQUARE_ACCESS_TOKEN</code>, <code>SQUARE_LOCATION_ID</code>). Orders / Payments / Customers, OAuth scaffold, loyalty reconciled at 1 point per £1. Mock until credentials are set — no live Square call.</p></div>
+<div class="card"><b>🤖 AI chat — 24/7 concierge</b><p>Ask in plain language: menu, allergies, bookings, opening hours, offers, loyalty, directions, bill. It remembers your likes / allergies / past orders, says so below 85% confidence, never invents a dish or allergen answer, and hands over to staff when it does not understand. Try it in the AI chat tab — and in <b>emberyx-web/chat.html</b>.</p></div>
+<div class="card"><b>🎙️ Table Voice AI</b><p>At the table, talk from the QR page: order by talking, ask about allergens, ask for the bill, call staff. Text-first, voice-ready (browser speech input) — no live voice service claimed. Same 85% gate and allergy hard-block as chat.</p></div>
+</div>
+</section>
+
+<section data-view="peak" id="peakSection">
+<h2>🏔️ Peak &amp; Unique — no competitor does this</h2>
+<p class="muted">Peak is the proposed group/franchise tier (£499/month per group, custom setup, ex-VAT — proposed, not agreed with any customer). The six unique features below are Emberyx-first ideas from the competitor research (Yollty, Stampede, Loyalzoo, Stamp Me, Loopy Loyalty, Pepper HQ, BonusQR and others do none of these).</p>
+<div class="grid">
+<div class="card"><b>🏔️ Peak / Enterprise</b><p>Multi-branch groups, group owner / branch manager / staff roles, white-label (your colours, logo and name on the guest web), group analytics across all branches, one dashboard for bookings, orders, CRM, reviews, Wallet, payments, Square sync and AI-chat handovers, with CSV export and a daily summary.</p></div>
+<div class="card"><b>🛂 Emberyx Passport</b><p>Cross-restaurant loyalty for independents: earn points at one independent, redeem them at another on Emberyx. Revenue-share record between restaurants (owner-configurable rate, modelled — no money moved).</p></div>
+<div class="card"><b>🛡️ Allergy Passport</b><p>Your allergy profile, verified once, travels with you. Every AI-recommended dish carries a per-dish allergen safety score with the reason shown, the 85% gate, and a kitchen alert. Conflicts are still hard-blocked (<code>ERR-ALL-403</code>) and every recommendation is audit-logged.</p></div>
+<div class="card"><b>🔮 AI Return Predictor</b><p>Predicts your likely return date from your visit pattern (median gap — a transparent model, not a guarantee) and sends the “perfect moment” invite 1 day before, by SMS/WhatsApp (dry-run until configured). The dashboard shows predicted returners this week.</p></div>
+<div class="card"><b>🧬 Taste DNA</b><p>Your portable flavour profile — likes, dislikes, allergies, spice, cuisine, dietary — learns from every order and travels across restaurants on Emberyx, so a new restaurant can recommend on visit one. Encrypted, consent-first, viewable and deletable by you.</p></div>
+<div class="card"><b>🪑 Empty Table Rescue</b><p>When a booking cancels or a table sits empty, the slot is offered to nearby loyalty members — Gratiyx+ first, then Gratessa — time-limited (30 minutes), first-come-first-served, never double-booked.</p></div>
+</div>
+<p class="muted">End-to-end in one journey: Wi-Fi capture → join Gratessa → book → order → pay → review → loyalty → referral → return — try <code>POST /peak/journey</code> on the backend.</p>
+</section>
+
+
+<section data-view="v7" id="v7Section">
+<h2>🎮 v7 — Table games, NFC, Shared Tab, Live Floor, Privacy &amp; Errors</h2>
+<p class="muted">Demo panels for the v7 backend (<code>emberyx/v4_api.py</code> — v7 section). Everything below works in this page; the same logic runs on the backend endpoints <code>POST /games/trivia/start</code>, <code>POST /nfc/tap</code>, <code>POST /tabs</code>, <code>GET /restaurants/{id}/floor</code>, <code>DELETE /customers/{id}</code> and <code>GET /errors/analysis</code>. Payments are test-mode, Wi-Fi is a mock portal, the floor is simulated live (websocket push with polling fallback).</p>
+<div class="grid">
+<div class="card"><b>🎮 Table games — trivia while you wait</b><p>24 food questions, +5 loyalty points per correct answer, capped at 25 per visit so it cannot be farmed. Solo, your table, or the whole restaurant leaderboard.</p><button onclick="v7GameStart()">Start a game (demo)</button><div id="v7Game"></div><p id="v7GameScore" class="muted"></p></div>
+<div class="card"><b>📳 NFC tap — alongside QR</b><p>Tap an NTAG213/215 tag on the table and the same guest page opens (<code>/order.html?table=T5&amp;source=nfc</code>). The backend records QR vs NFC taps. No NFC hardware is supplied — see <code>emberyx-backend/NFC_ONBOARDING.md</code>.</p><button onclick="v7NfcTap()">Simulate an NFC tap (demo)</button><p id="v7Nfc" class="muted">Taps so far — QR: 0 · NFC: 0</p></div>
+<div class="card"><b>🧾 Shared tab — two phones, one bill</b><p>One table tab, join by code, each guest adds from their own phone. Allergy hard-block applies to every guest's items. Split equally / by guest / one pays. Pay is idempotent — the same key replays the receipt, never a second charge.</p><label>Dish <select id="v7TabDish"><option>Grilled Lemon Chicken — £14.95</option><option>Margherita Pizza — £11.95</option><option>Caesar Salad — £9.95</option></select></label> <button onclick="v7TabAdd()">Add to shared tab (demo)</button><p id="v7Tab" class="muted">Tab total: £0.00 · members: Chrish</p><button onclick="v7TabPay()">Pay tab — card, test-mode (demo)</button><p id="v7TabPay" class="muted"></p></div>
+<div class="card"><b>🗺️ Live floor — staff view</b><p>Every table's status: free / ordering / cooking / needs help / paid / bill requested, with alerts. Simulated live in this demo; the backend polls <code>GET /restaurants/{id}/floor</code>.</p><div id="v7Floor"></div><button onclick="v7FloorHelp()">Call staff from T3 (demo)</button> <button onclick="v7FloorFree()">Free T3 (demo)</button></div>
+<div class="card"><b>🔒 Privacy — your data, your say</b><p>Consent is recorded with timestamp + version, opt-out is respected everywhere, PII is Fernet-encrypted at rest, and you can export or delete your data (<code>GET /customers/{id}/export</code>, <code>DELETE /customers/{id}</code>). Retention: 24 months by default. UK GDPR / PECR.</p><button onclick="v7Privacy()">Withdraw SMS consent (demo)</button><p id="v7Privacy" class="muted">SMS consent: granted</p></div>
+<div class="card"><b>⚠️ Errors — max 3 attempts, never 10</b><p>External calls (Square, Stripe, Twilio, Google Places) retry at most 3 times total, with exponential backoff + jitter and a circuit breaker. After 3 failures the job goes to the dead-letter queue with a safe message and a staff alert. <code>GET /errors/retry-policy</code> states the rule and why.</p></div>
+</div>
+</section>
+
+<section data-view="v8" id="v8Section">
+<h2>🆕 v8 — Pre-order, Waitlist, Gift Cards, Pairing, Tips, Languages, Deposits, Happy Hour, Private Hire, Feedback &amp; Meal Club</h2>
+<p class="muted">Demo panels for the v8 backend (<code>emberyx/v4_api.py</code> — v8 section). Everything below is simulated in this page; the same logic runs on the backend endpoints listed on each card. Payments are test-mode stubs, notifications are dry-run, the high-street passport partners are labelled demo partners, and translations are a labelled layer — not claimed as perfect human translation.</p>
+<div class="grid">
+<div class="card"><b>📦 Pre-order &amp; order ahead</b><p>Order before you arrive — food ready at your table time, or click &amp; collect. Allergy hard-block (<code>ERR-ALL-403</code>) applies before the order is accepted.</p><button onclick="v8Demo('preorder')">Pre-order Grilled Lemon Chicken for 19:00 (demo)</button><p id="v8-preorder" class="muted"></p></div>
+<div class="card"><b>🕐 Waitlist &amp; queue</b><p>Join the virtual queue from outside, see your position and estimated wait, and get notified when the table is ready. Consent-first: no contact consent means in-person notification only.</p><button onclick="v8Demo('waitlist')">Join the queue (demo)</button><p id="v8-waitlist" class="muted"></p></div>
+<div class="card"><b>🎁 Gift cards &amp; vouchers</b><p>Buy a gift card, send it to a friend, redeem it by QR. Balance, 12-month expiry, single- or multi-use. Test-mode stub — no money moves.</p><button onclick="v8Demo('giftcard')">Buy a £25 gift card for Babitha (demo)</button><p id="v8-giftcard" class="muted"></p></div>
+<div class="card"><b>🍷 AI wine &amp; drinks pairing</b><p>A drink suggested for the dish you picked, with the reason shown. 85% confidence gate — below it, ask staff. Allergy hard-block still applies to the drink.</p><button onclick="v8Demo('pairing')">Pair a drink with Chicken Tikka Masala (demo)</button><p id="v8-pairing" class="muted"></p></div>
+<div class="card"><b>💸 Tip via QR</b><p>Leave a tip at the table — fixed amount or % of the tab — split between staff by the owner's split (server 50 / kitchen 30 / bar 20 by default). Test-mode only, no cash needed.</p><button onclick="v8Demo('tip')">Leave a £5 tip at T1 (demo)</button><p id="v8-tip" class="muted"></p></div>
+<div class="card"><b>🌍 Languages</b><p>Menu, chat and ordering in Welsh (Cymraeg) and Spanish as well as English — a labelled translation layer. Allergens are never translated: the hard-block reads the English allergen list in every language.</p><button onclick="v8Demo('languages')">Show the menu in Welsh (demo)</button><p id="v8-languages" class="muted"></p></div>
+<div class="card"><b>🛡️ No-show deposits</b><p>A small refundable deposit on bookings (£5 per person by default). Refunded in full when you arrive; kept only if the owner's stated no-show policy says so. Test-mode only.</p><button onclick="v8Demo('deposit')">Take a £10 deposit for 2 guests (demo)</button><p id="v8-deposit" class="muted"></p></div>
+<div class="card"><b>🕔 Happy hour &amp; dynamic offers</b><p>The system spots a quiet slot and drafts a deal for it. The owner approves before anything is sent, and only guests who consented — and never opted out — are contacted.</p><button onclick="v8Demo('happyhour')">Find a quiet slot today (demo)</button><p id="v8-happyhour" class="muted"></p></div>
+<div class="card"><b>🎉 Private hire &amp; events</b><p>Book the whole room, a tasting night (up to 40), or a birthday table (up to 12) — with a deposit, test-mode only. Cancelled events refund the deposit in full.</p><button onclick="v8Demo('hire')">Request a birthday table for 10 (demo)</button><p id="v8-hire" class="muted"></p></div>
+<div class="card"><b>⭐ Feedback &amp; NPS</b><p>One tap after the meal: “how was it?” 0–10. Low scores go to the owner privately — never to Google. High scores are prompted (never forced) for a Google review.</p><button onclick="v8Demo('feedback')">Leave a 10/10 (demo)</button><p id="v8-feedback" class="muted"></p></div>
+<div class="card"><b>🍽️ Monthly meal club</b><p>One set lunch a week for £39/month (or fortnightly for £24). Weekly credits, redeem one per lunch. Stripe test-mode stub only — no money moved.</p><button onclick="v8Demo('club')">Join the weekly lunch club (demo)</button><p id="v8-club" class="muted"></p></div>
+<div class="card"><b>🏘️ Local high-street passport</b><p>Earn and redeem points at neighbouring businesses on the same street — a cafe, a bakery, a pub. Partners shown here are labelled demo partners (no real business claimed); the revenue share is modelled, no money moved.</p><button onclick="v8Demo('passport')">Earn points at the demo cafe (demo)</button><p id="v8-passport" class="muted"></p></div>
+</div>
+</section>
+
+</main>
+<footer>
+Emberyx interactive prototype — synthetic demo only.<br>
+</footer>
+<script>
+const AGENTS=["Capture","Menu AI","Order","Review","Retention","Loyalty","Referral","Safety/Security"];
+const AGENT_DESC={"Capture":"QR scan & details","Menu AI":"Chat & recommendations","Order":"Basket & kitchen","Review":"Rating & Google review","Retention":"Reminders & birthday","Loyalty":"Points & codes","Referral":"Bring-a-friend","Safety/Security":"Fraud, duplicates & PII"};
+const MENU=[
+ {name:"Grilled Lemon Chicken",tags:["chicken","gluten-free","lemon","grilled"],price:"£14.95",priceNum:14.95,desc:"Char-grilled chicken, lemon butter, seasonal greens. Gluten-free.",conf:96,ingredients:["chicken","lemon","butter","onions","seasonal greens"],allergens:[],glutenFree:true,section:"Mains",cuisine:"British",dietary:["gluten-free"],spice:0,prep:15},
+ {name:"Chicken Tikka Masala",tags:["chicken","curry","spicy"],price:"£13.95",priceNum:13.95,desc:"Creamy tomato curry, pilau rice. Contains gluten (naan).",conf:93,ingredients:["chicken","tomato","cream","onions","naan","rice"],allergens:["gluten","milk"],glutenFree:false,section:"Mains",cuisine:"Indian",dietary:[],spice:2,prep:20},
+ {name:"Roast Chicken & Herbs",tags:["chicken","roast"],price:"£15.50",priceNum:15.50,desc:"Half roast chicken, herb potatoes.",conf:91,ingredients:["chicken","herb potatoes","gravy"],allergens:[],glutenFree:true,section:"Mains",cuisine:"British",dietary:["gluten-free"],spice:0,prep:25},
+ {name:"Vegan Buddha Bowl",tags:["vegan","bowl","gluten-free"],price:"£11.95",priceNum:11.95,desc:"Quinoa, chickpeas, avocado, tahini.",conf:94,ingredients:["quinoa","chickpeas","avocado","tahini","onions"],allergens:["sesame"],glutenFree:true,section:"Mains",cuisine:"International",dietary:["vegan","gluten-free"],spice:0,prep:15},
+ {name:"Chocolate Fondant (Vegan)",tags:["vegan","dessert","chocolate"],price:"£6.95",priceNum:6.95,desc:"Warm vegan chocolate fondant.",conf:90,ingredients:["chocolate","flour","butter","sugar"],allergens:["gluten","milk"],glutenFree:false,section:"Desserts",cuisine:"International",dietary:["vegan"],spice:0,prep:10},
+ {name:"Caesar Salad",tags:["chicken","starter"],price:"£9.95",priceNum:9.95,desc:"Romaine, chicken, parmesan, croutons. Contains gluten.",conf:88,ingredients:["romaine","chicken","parmesan","croutons"],allergens:["eggs","fish","milk","gluten"],glutenFree:false,section:"Starters",cuisine:"British",dietary:[],spice:0,prep:10},
+ {name:"Margherita Pizza",tags:["vegetarian","main"],price:"£11.95",priceNum:11.95,desc:"Tomato, mozzarella, basil. Contains gluten.",conf:89,ingredients:["tomato","mozzarella","basil"],allergens:["gluten","milk"],glutenFree:false,section:"Mains",cuisine:"Italian",dietary:["vegetarian"],spice:0,prep:15},
+ {name:"Dan Dan Noodles",tags:["main","spicy","noodles"],price:"£12.50",priceNum:12.50,desc:"Wheat noodles, spiced pork, peanut & sesame sauce, chilli oil.",conf:87,ingredients:["noodles","pork","peanuts","sesame","chilli"],allergens:["gluten","peanuts","sesame","soya"],glutenFree:false,section:"Mains",cuisine:"Chinese",dietary:[],spice:3,prep:15},
+ {name:"Vegetable Samosas",tags:["starter","vegan","spicy"],price:"£5.95",priceNum:5.95,desc:"Crisp pastry, spiced potatoes & peas, tamarind dip.",conf:85,ingredients:["potato","peas","pastry"],allergens:["gluten"],glutenFree:false,section:"Starters",cuisine:"Indian",dietary:["vegan"],spice:1,prep:10},
+ {name:"Fish & Chips",tags:["fish","main"],price:"£13.95",priceNum:13.95,desc:"Beer-battered cod, chips, mushy peas, tartar sauce.",conf:90,ingredients:["cod","chips","peas"],allergens:["fish","gluten"],glutenFree:false,section:"Mains",cuisine:"British",dietary:[],spice:0,prep:20},
+ {name:"Chicken Fajitas",tags:["chicken","main","spicy"],price:"£13.95",priceNum:13.95,desc:"Sizzling chicken strips, peppers, onions, tortillas, dips.",conf:88,ingredients:["chicken","peppers","onions","tortillas"],allergens:["gluten","milk"],glutenFree:false,section:"Mains",cuisine:"Mexican",dietary:[],spice:2,prep:20},
+ {name:"Mushroom Risotto",tags:["vegetarian","main"],price:"£12.95",priceNum:12.95,desc:"Arborio rice, wild mushrooms, parmesan, truffle oil.",conf:89,ingredients:["rice","mushrooms","parmesan"],allergens:["milk"],glutenFree:true,section:"Mains",cuisine:"Italian",dietary:["vegetarian","gluten-free"],spice:0,prep:25},
+ {name:"Sticky Toffee Pudding",tags:["dessert","vegetarian"],price:"£6.95",priceNum:6.95,desc:"Warm sponge, toffee sauce, vanilla ice cream.",conf:90,ingredients:["sponge","toffee","ice cream"],allergens:["milk","eggs","gluten"],glutenFree:false,section:"Desserts",cuisine:"British",dietary:["vegetarian"],spice:0,prep:10},
+ {name:"Lager",tags:["drink","beer"],price:"£4.95",priceNum:4.95,desc:"Draught lager, pint.",conf:80,ingredients:[],allergens:["gluten"],glutenFree:false,section:"Drinks — wine & beer",cuisine:"International",dietary:["vegan"],spice:0,prep:0},
+ {name:"Latte",tags:["drink","hot"],price:"£3.50",priceNum:3.50,desc:"Espresso, steamed milk. Oat milk on request.",conf:82,ingredients:["espresso","milk"],allergens:["milk"],glutenFree:true,section:"Drinks — hot",cuisine:"International",dietary:["vegetarian","gluten-free"],spice:0,prep:5}
+];
+// --- Suggestions & customisation: preference profile (in-page state only) ---
+// In the real backend this profile is encrypted at rest; here it is a JS object
+// held in page memory, so it persists across scenario runs / next visit in this
+// session and resets on reload. Nothing is sent anywhere.
+const PREFS={likes:["chicken","lemon"],dislikes:[],allergies:[],dontWantDishes:[],wants:[]};
+const PAST_ORDERS={chrish:["Grilled Lemon Chicken ×3","Chicken Tikka Masala ×1"],babitha:["Grilled Lemon Chicken ×8","Chocolate Brownie ×2"],"first-timer":[],"allergy-safe":["Grilled Lemon Chicken ×1"],birthday:["Roast Chicken & Herbs ×2","Chocolate Fondant (Vegan) ×1"],referral:[],student:["Chicken Tikka Masala ×2"],"honoryx-vip":["Grilled Lemon Chicken ×10","Chocolate Brownie ×3"],"lapsed-winback":["Chicken Tikka Masala ×3"],"group-booking":["Chicken Tikka Masala ×4","Grilled Lemon Chicken ×2"],takeaway:["Grilled Lemon Chicken ×2"],"wifi-guest":[]};
+const EXTRA_PRICES={"extra chicken":2.00,"chicken":2.00,"chilli":0.50,"chilli flakes":0.50,"avocado":1.50,"cheese":1.50,"rice":1.00,"naan":1.00,"lemon":0.50,"herbs":0.50,"onions":0.50,"tahini":1.00};
+// --- v3: Google Places (mock) + Offers Suggestion Engine (in-page demo) ---
+// Places are the backend mock set (labelled mock, not live). Distances are
+// computed from the guest's location (demo default: central London).
+const PLACES=[
+ {name:"The Demo Bistro (mock)",address:"1 Example Street, London",lat:51.5149,lon:-0.0916,rating:4.6,openNow:true,hours:"Mon 12:00–23:00",cuisine:"british",price:"££",placeId:"mock-place-1"},
+ {name:"Mock Trattoria",address:"2 Example Road, London",lat:51.5155,lon:-0.0920,rating:4.3,openNow:true,hours:"Mon 12:00–22:30",cuisine:"italian",price:"£",placeId:"mock-place-2"},
+ {name:"Mock Spice House",address:"3 Example Lane, London",lat:51.5200,lon:-0.1000,rating:4.8,openNow:false,hours:"Mon 17:00–23:00",cuisine:"indian",price:"££",placeId:"mock-place-3"}
+];
+let guestLoc={lat:51.5149,lon:-0.0916,label:"central London (demo default)"};
+const OFFERS=[
+ {id:"off-owner-1",title:"Weekday lunch — 20% off mains",value:"20% off",type:"weekday_lunch",source:"restaurant",tags:["chicken"],cuisine:"british",singleUse:true,expires:"in 13 days",dish:null,allergens:[]},
+ {id:"off-owner-2",title:"Free appetiser on your next visit",value:"Free appetiser",type:"free_appetiser",source:"restaurant",tags:[],cuisine:"",singleUse:true,expires:"in 14 days",dish:"Free Appetiser — Garlic Bread",allergens:["gluten"]},
+ {id:"off-sys-boost",title:"Double points this visit",value:"2x points",type:"points_boost",source:"emberyx",tags:["loyalty"],cuisine:"",singleUse:true,expires:"in 14 days",dish:null,allergens:[]},
+ {id:"off-sys-winback",title:"We miss you — 20% off your return",value:"20% off",type:"win_back",source:"emberyx",tags:["win-back"],cuisine:"",singleUse:true,expires:"in 14 days",dish:null,allergens:[]},
+ {id:"off-sys-birthday",title:"Birthday treat — free dessert",value:"Free dessert",type:"birthday_treat",source:"emberyx",tags:["birthday"],cuisine:"",singleUse:true,expires:"in 14 days",dish:null,allergens:[]},
+ {id:"off-student-1",title:"Student discount — 15% off",value:"15% off",type:"student_discount",source:"restaurant",tags:["student"],cuisine:"",singleUse:false,expires:"end of academic year (31 Aug)",dish:null,allergens:[],studentOnly:true,stackable:false},
+ {id:"off-student-2",title:"Student lunch deal — £8.95",value:"£8.95 lunch",type:"student_lunch",source:"restaurant",tags:["student","lunch"],cuisine:"",singleUse:false,expires:"end of academic year (31 Aug)",dish:null,allergens:[],studentOnly:true,stackable:false},
+ {id:"off-member-1",title:"Members — 10% off always",value:"10% off",type:"percent_off",source:"restaurant",tags:["member"],cuisine:"",singleUse:false,expires:"in 30 days",dish:null,allergens:[],memberOnly:true,stackable:true}
+];
+// --- v3: student + membership state (in-page demo only) ---
+let studentVerified=false, studentMethod="";
+let isMember=false, memberVisits=3, memberTier="gratessa", memberPoints=170;
+function verifyStudent(method){
+ const built={ac_uk_email:"verified .ac.uk",student_id_shown:"verified student ID (staff confirmed)"};
+ if(built[method]){studentVerified=true; studentMethod=built[method];}
+ else {alert(method+" is scaffold only — a live partnership and API credentials are needed before it can verify anyone. (Mock verification exists in the backend for tests only.)"); return;}
+ document.getElementById("studentStatus").innerHTML="✅ Verified student — "+studentMethod+". Valid to 31 August (end of academic year).";
+ renderStudent(); renderStudentMembership(); renderMembership(); renderOffers();
+}
+function joinMembership(){isMember=true; renderMembership(); renderOffers();}
+// --- v3: membership benefits (full, cumulative per tier — templates,
+// owner-configurable in the backend) + used/available state (in-page demo) ---
+const TIER_BENEFITS={
+ gratessa:["Loyalty points on every visit","Birthday reminder","Birthday treat","Free appetiser reward code on joining","Member-only offers","AI menu recommendations"],
+ gratiyx:["Loyalty points on every visit","Birthday reminder","Birthday treat","Free appetiser reward code on joining","Member-only offers","AI menu recommendations","10% off always","Monthly free drink","Double points on weekdays","Priority for member-only offers"],
+ cheriyx:["Loyalty points on every visit","Birthday reminder","Birthday treat","Free appetiser reward code on joining","Member-only offers","AI menu recommendations","15% off always","Monthly free dessert or drink","Double points on weekdays","Priority for member-only offers","Priority booking","Exclusive menu previews","Free birthday dessert"],
+ honoryx:["Loyalty points on every visit","Birthday reminder","Birthday treat","Free appetiser reward code on joining","Member-only offers","AI menu recommendations","20% off always","Monthly free dessert or drink","Double points on weekdays","Priority for member-only offers","Priority booking","Exclusive menu previews","Free birthday dessert","Monthly free treat","Invite-only events / tasting nights","First access to new dishes","Bring-a-friend reward","Dedicated welcome on arrival"]
+};
+const STUDENT_BENEFITS=["Student discount — 10–20% off (owner sets %)","Student lunch deal","2-for-1 student offer","Free drink with a student meal","Freshers' Week deal","Exam-season deal","Double points on student visits"];
+const REDEEMABLE_BENEFITS=new Set(["Monthly free drink","Monthly free dessert or drink","Monthly free treat","Free appetiser reward code on joining","Free birthday dessert","Birthday treat"]);
+const MONTHLY_BENEFITS=new Set(["Monthly free drink","Monthly free dessert or drink","Monthly free treat"]);
+let usedBenefits={}; // benefit -> "YYYY-MM" (monthly) or "once" (one-off)
+function benefitUsed(b){const u=usedBenefits[b]; if(!u)return false; if(MONTHLY_BENEFITS.has(b)){const m=new Date().toISOString().slice(0,7); return u===m;} return true;}
+function useBenefit(b){if(!REDEEMABLE_BENEFITS.has(b)||benefitUsed(b))return; usedBenefits[b]=MONTHLY_BENEFITS.has(b)?new Date().toISOString().slice(0,7):"once"; renderMembership();}
+function renderStudentMembership(){
+ const el=document.getElementById("studentMembershipCard"); if(!el)return;
+ el.innerHTML=studentVerified
+  ?`<b>🎓 Student member — active</b> <span class="pill">Student member</span><br>Verified: ${studentMethod} · valid to <b>31 August</b> (end of academic year)<br>Benefits: Gratessa benefits as a base, plus ${STUDENT_BENEFITS.join(", ")}<br><span class="muted">Double points on student visits. Student discount does not stack with a tier % off unless the owner allows stacking. Allergy hard-block still applies.</span>`
+  :`<p class="muted">Not a student member yet — verify as a student above and student membership activates with it.</p>`;
+}
+function tierFor(visits,points){if(visits>=25||points>=2500)return "honoryx"; if(visits>=10||points>=1000)return "cheriyx"; if(visits>=5||points>=500)return "gratiyx"; return "gratessa";}
+function renderStudent(){
+ const badge=document.getElementById("studentBadge"); if(!badge)return;
+ badge.textContent=studentVerified?"🎓 Student badge: verified ("+studentMethod+")":"Student badge: not verified";
+ renderStudentMembership();
+ const el=document.getElementById("studentOffers");
+ const only=document.getElementById("studentFilter")?document.getElementById("studentFilter").checked:true;
+ if(!studentVerified){el.innerHTML='<p class="muted">Verify as a student to see student offers. Unverified guests never get student offers.</p>';return;}
+ const list=OFFERS.filter(o=>o.studentOnly).map(o=>({...o,...scoreOffer(o)}));
+ el.innerHTML=list.map(o=>`<div class="card sugg"><b>${o.title}</b> — ${o.value} <span class="pill">🎓 Student offer</span><br><span class="pill">Score ${o.score}% ${o.score>=85?"· ✅ auto-appliable (≥85% gate)":"· suggestion only (<85% gate)"}</span><br><span class="muted">Student offer — 15% off, ${studentMethod}, 0.4 miles from campus — ${o.reasons.join("; ")}</span><br><span class="muted">Valid to 31 Aug · single-use · no-stacking unless the owner allows it</span><br><button onclick="redeemOffer('${o.id}')">Redeem</button></div>`).join("")||'<p class="muted">No student offers right now.</p>';
+}
+function renderMembership(){
+ const el=document.getElementById("membershipCard"); if(!el)return;
+ memberTier=tierFor(memberVisits,memberPoints);
+ const toGratiyx=memberTier==="gratessa"?Math.max(0,5-memberVisits):0;
+ const perks=TIER_BENEFITS[memberTier];
+ const benefitList=perks.map(b=>{const used=benefitUsed(b); const tick=used?"✅ Used":"✓ Available"; const btn=REDEEMABLE_BENEFITS.has(b)&&!used?` <button onclick="useBenefit('${b}')">Use</button>`:""; return `<li>${tick} — ${b}${btn}</li>`;}).join("");
+ el.innerHTML=isMember
+  ?`<b>${memberTier.charAt(0).toUpperCase()+memberTier.slice(1)}</b> member · ${memberVisits} visits · ${memberPoints} points<br><b>Benefits:</b><ul>${benefitList}</ul>${memberTier==="gratessa"?`<b>${toGratiyx} visits to Gratiyx</b> (or ${Math.max(0,500-memberPoints)} points)`:"Top tier — Honoryx"}<br><span class="muted">Tier valid 12 months from when earned; reviewed annually. Monthly benefits reset each calendar month; the joining free appetiser is used once.</span>`
+  :`<b>Not a member yet</b> — join free via the QR code to get loyalty points, a birthday reminder and member-only offers.<br><span class="muted">Free membership is the default. Paid membership (£9.99/month) is an owner-enabled option.</span>`;
+ const note=document.getElementById("studentMemberNote");
+ if(note) note.innerHTML=studentVerified?`🎓 <b>Student member</b> — active, valid to 31 August. Student benefits: ${STUDENT_BENEFITS.join(", ")}. No double-discount with a tier % off unless the owner allows stacking.`:"";
+ const mo=document.getElementById("memberOffers");
+ const list=OFFERS.filter(o=>o.memberOnly).map(o=>({...o,...scoreOffer(o)}));
+ mo.innerHTML=isMember?list.map(o=>`<div class="card sugg"><b>${o.title}</b> — ${o.value} <span class="pill">👑 Member-only</span><br><span class="muted">Member offer — ${memberTier} member — ${o.reasons.join("; ")}</span><br><button onclick="redeemOffer('${o.id}')">Redeem</button></div>`).join(""):'<p class="muted">Join membership (free) to see member-only offers.</p>';
+}
+const redeemedOffers=new Set();
+function haversineMi(a,b,c,d){const R=3958.8, p1=a*Math.PI/180, p2=c*Math.PI/180, dp=(c-a)*Math.PI/180, dl=(d-b)*Math.PI/180, h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2; return Math.round(2*R*Math.asin(Math.sqrt(h))*100)/100;}
+function placeDist(p){return haversineMi(guestLoc.lat,guestLoc.lon,p.lat,p.lon);}
+function useMyLocation(){
+ const el=document.getElementById("locStatus");
+ if(!navigator.geolocation){el.textContent="Geolocation not available in this browser — using demo location.";return;}
+ el.textContent="Asking for your location…";
+ navigator.geolocation.getCurrentPosition(pos=>{guestLoc={lat:pos.coords.latitude,lon:pos.coords.longitude,label:"your location"};el.textContent=`Location: your location (${guestLoc.lat.toFixed(4)}, ${guestLoc.lon.toFixed(4)})`;renderOffers();},()=>{el.textContent="Location declined — using demo location (central London).";renderOffers();},{timeout:5000});
+}
+function scoreOffer(o){
+ // Mirrors the backend engine: preference +35, cuisine-place +10, distance +25/15/5, rating +20/10, birthday +20, points +10, win-back +20. Allergy blocks are handled separately.
+ let score=0; const reasons=[];
+ const hay=(o.title+" "+o.tags.join(" ")+" "+o.cuisine).toLowerCase();
+ PREFS.likes.forEach(l=>{if(l&&hay.includes(l.toLowerCase())){score+=35;reasons.push("matches what you liked: "+l);}});
+ const place=PLACES.slice().sort((a,b)=>placeDist(a)-placeDist(b)).find(p=>!o.cuisine||p.cuisine===o.cuisine)||PLACES[0];
+ if(place&&(!o.cuisine||place.cuisine===o.cuisine)){score+=10;reasons.push(place.cuisine+" cuisine nearby");}
+ const d=placeDist(place);
+ if(d<=0.5){score+=25;reasons.push("only "+d+" miles away");} else if(d<=1){score+=15;reasons.push(d+" miles away");} else if(d<=2){score+=5;reasons.push(d+" miles away");}
+ if(place.rating>=4.5){score+=20;reasons.push("rated "+place.rating+" stars");} else if(place.rating>=4.0){score+=10;reasons.push("rated "+place.rating+" stars");}
+ if(o.type==="birthday_treat"){score+=20;reasons.push("your birthday is near");}
+ if(o.type==="points_boost"){score+=10;reasons.push("you have 170 loyalty points");}
+ if(o.type==="win_back"){score+=20;reasons.push("it's been a while since your last visit");}
+ if(o.studentOnly&&studentVerified){score+=25;reasons.push("verified student ("+studentMethod+")");score+=10;reasons.push("0.4 miles from campus");}
+ if(o.memberOnly&&isMember){score+=15;reasons.push("member-only offer — "+memberTier+" member");}
+ return {score:Math.min(100,score),reasons,place};
+}
+function renderOffers(){
+ const np=document.getElementById("nearbyPlaces"); if(!np)return;
+ np.innerHTML=PLACES.slice().sort((a,b)=>placeDist(a)-placeDist(b)).map(p=>`<div class="card"><b>${p.name}</b> <span class="pill">⭐ ${p.rating}</span> <span class="pill">${placeDist(p)} miles away</span><br>${p.address}<br>${p.cuisine} · ${p.price} · ${p.openNow?'<span class="ok">Open now</span>':'<span class="bad">Closed now</span>'} · ${p.hours}<br><span class="muted">Mock place — not live Google Places data.</span></div>`).join("");
+ const scored=OFFERS.map(o=>({...o,...scoreOffer(o)}));
+ // Student gating (ERR-STU-401) and member gating (ERR-MEM-401): unverified
+ // guests and non-members never see those offers here either.
+ const gatedOut=scored.filter(o=>(o.studentOnly&&!studentVerified)||(o.memberOnly&&!isMember));
+ const blocked=scored.filter(o=>{const r=safetyBlockReason({name:o.dish||"",allergens:o.allergens,glutenFree:!o.allergens.includes("gluten")}); return o.dish&&r;});
+ const shown=scored.filter(o=>!(o.dish&&safetyBlockReason({name:o.dish,allergens:o.allergens,glutenFree:!o.allergens.includes("gluten")}))&&!((o.studentOnly&&!studentVerified)||(o.memberOnly&&!isMember))).sort((a,b)=>b.score-a.score);
+ document.getElementById("offerSuggestions").innerHTML=shown.map(o=>{
+   const likes=PREFS.likes.join(", ");
+   const reason=`Because you liked ${likes||"chicken"}, ${PREFS.allergies.includes("gluten")?"gluten-free":""}${o.place?`, ${placeDist(o.place)} miles away, ${o.place.rating} stars`:""} — ${o.reasons.join("; ")}`;
+   const done=redeemedOffers.has(o.id);
+   return `<div class="card sugg"><b>${o.title}</b> — ${o.value} <span class="pill">${o.source==="emberyx"?"Emberyx system":"Restaurant offer"}</span><br><span class="pill">Score ${o.score}% ${o.score>=85?"· ✅ auto-appliable (≥85% gate)":"· suggestion only (<85% gate)"}</span><br><span class="muted">${reason}</span><br><span class="muted">Expires ${o.expires} · ${o.singleUse?"Single-use":"Reusable"}</span><br><button ${done?"disabled":""} onclick="redeemOffer('${o.id}')">${done?"✓ Redeemed":"Redeem"}</button></div>`;
+ }).join("");
+ document.getElementById("offerBlocked").innerHTML=(blocked.length?blocked.map(o=>`<div class="blocknote">⛔ <b>${o.title}</b> — <b>blocked by the Safety agent</b>: contains gluten — conflicts with your gluten-free allergy. It is shown here for transparency but cannot be suggested or redeemed.</div>`).join(""):"")+(gatedOut.length?gatedOut.map(o=>`<div class="blocknote">🔒 <b>${o.title}</b> — ${o.studentOnly?"student offer — verify as a student to see it (ERR-STU-401)":"member-only offer — join membership (free) to see it (ERR-MEM-401)"}.</div>`).join(""):"");
+}
+function redeemOffer(id){
+ const o=OFFERS.find(x=>x.id===id); if(!o)return;
+ if(o.dish&&safetyBlockReason({name:o.dish,allergens:o.allergens,glutenFree:!o.allergens.includes("gluten")})){alert("Blocked by the Safety agent — allergy conflict. This offer cannot be redeemed.");return;}
+ if(o.singleUse&&redeemedOffers.has(id)){alert("Already redeemed — this offer is single-use.");return;}
+ redeemedOffers.add(id); renderOffers();
+}
+function createOffer(){
+ const t=document.getElementById("newOfferTitle").value.trim(), v=document.getElementById("newOfferValue").value.trim()||"Offer";
+ if(!t){alert("Give the offer a title first.");return;}
+ OFFERS.unshift({id:"off-owner-"+Date.now(),title:t,value:v,type:"custom",source:"restaurant",tags:[],cuisine:"",singleUse:true,expires:"in 14 days",dish:null,allergens:[]});
+ document.getElementById("newOfferTitle").value=""; document.getElementById("newOfferValue").value="";
+ renderOffers();
+}
+const ALLERGY_WORDS=["gluten","nuts","nut","dairy","sesame","egg","eggs","soya","soy","fish","shellfish"];
+const DAIRY_ITEMS=["butter","cream","cheese","milk"];
+const GLUTEN_ITEMS=["naan","flour","bread","pasta"];
+let currentDish=MENU[0]; // dish being customised; default Chrish's Grilled Lemon Chicken
+let custom={removed:[],added:[],extraCost:0,spicy:false}; // customisations on currentDish
+function fmt(n){return "£"+n.toFixed(2);}
+function dishPrice(d){return d.priceNum+((d===currentDish)?custom.extraCost:0);}
+function addUnique(arr,v){if(v&&!arr.includes(v))arr.push(v);}
+function removeFrom(arr,v){const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);}
+// Safety agent: hard-constraint check. Returns reason string if blocked, else "".
+// Allergens use the 14 UK names ("milk", "tree nuts", "peanuts"); guest
+// allergy words use plain words ("dairy", "nuts") — both map to each other.
+function _allergenMatches(guest, listed){
+ if(guest===listed) return true;
+ if(guest==="dairy"&&listed==="milk") return true;
+ if(guest==="milk"&&listed==="dairy") return true;
+ if((guest==="nuts"||guest==="nut")&&(listed==="nuts"||listed==="peanuts"||listed==="tree nuts")) return true;
+ if((guest==="peanuts"||guest==="tree nuts")&&listed==="nuts") return true;
+ if(guest==="soy"&&listed==="soya") return true;
+ if(guest==="egg"&&listed==="eggs") return true;
+ if(guest==="shellfish"&&(listed==="crustaceans"||listed==="molluscs")) return true;
+ return false;
+}
+function safetyBlockReason(dish){
+ for(const a of PREFS.allergies){
+   if(a==="gluten"&&!dish.glutenFree) return "contains gluten — conflicts with your gluten-free allergy";
+   if((dish.allergens||[]).some(x=>_allergenMatches(a,x))) return "contains "+a+" — conflicts with your "+a+" allergy";
+ }
+ return "";
+}
+function showView(v, initial=false){
+ ["All","Journey","Chat","Menu","Sugg","Dash","Offers","Student","Member","V4","Peak","V7","V8"].forEach(t=>{const el=document.getElementById("tab"+t);if(el)el.classList.remove("active");});
+ const map={all:"tabAll",journey:"tabJourney",chat:"tabChat",menu:"tabMenu",suggestions:"tabSugg",dashboard:"tabDash",offers:"tabOffers",student:"tabStudent",membership:"tabMember",v4:"tabV4",peak:"tabPeak",v7:"tabV7",v8:"tabV8"};
+ if(v==="offers")renderOffers();
+ if(v==="menu")renderMenuBrowser();
+ if(v==="student")renderStudent();
+ if(v==="membership")renderMembership();
+ const btn=document.getElementById(map[v]); if(btn)btn.classList.add("active");
+ document.querySelectorAll("section[data-view]").forEach(s=>{s.style.display=(v==="all"||s.dataset.view===v)?"":"none";});
+ if(v!=="all" && !initial){const t=document.querySelector(`section[data-view="${v}"]`);if(t)t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
+}
+function renderPrefs(){
+ const el=document.getElementById("prefProfile"); if(!el)return;
+ const chip=(list,cls,kind)=>list.length?list.map(x=>`<span class="chip ${cls}">${x.replace(/</g,"&lt;")} <button title="Remove" onclick="removePref('${kind}','${x}')">×</button></span>`).join(""):`<span class="muted">none yet</span>`;
+ el.innerHTML=`<div class="kv"><span>👍 Likes / “I want this”</span><span>${chip(PREFS.likes,"","likes")}</span></div>
+ <div class="kv"><span>👎 Dislikes / “I don't want this”</span><span>${chip(PREFS.dislikes,"bad","dislikes")}</span></div>
+ <div class="kv"><span>🚫 Allergies — hard constraints</span><span>${chip(PREFS.allergies,"bad","allergies")}</span></div>
+ <div class="kv"><span>🚫 Dishes marked “don't want this again”</span><span>${chip(PREFS.dontWantDishes,"bad","dontWantDishes")}</span></div>
+ <div class="kv"><span>➕ Wants / additions</span><span>${chip(PREFS.wants,"warn","wants")}</span></div>
+ <p class="muted">Stored in-page only · encrypted at rest in the real backend · remembered next visit / next scenario run in this session.</p>`;
+ const po=document.getElementById("pastOrders");
+ if(po) po.textContent=PAST_ORDERS[current]?("Past orders for "+SCENARIOS[current].name+": "+(PAST_ORDERS[current].length?PAST_ORDERS[current].join(" · "):"none yet — first visit")):"";
+}
+function removePref(kind,val){removeFrom(PREFS[kind],val);renderPrefs();renderSuggestions();renderCustomDish();}
+function resetPrefs(){PREFS.likes=["chicken","lemon"];PREFS.dislikes=[];PREFS.allergies=[];PREFS.dontWantDishes=[];PREFS.wants=[];custom={removed:[],added:[],extraCost:0,spicy:false};renderPrefs();renderSuggestions();renderCustomDish();}
+function selectDish(name){const d=MENU.find(m=>m.name===name);if(!d)return;currentDish=d;custom={removed:[],added:[],extraCost:0,spicy:false};renderCustomDish();showView("chat");document.getElementById("chatInput").focus();}
+function markDontWant(name){addUnique(PREFS.dontWantDishes,name);addUnique(PREFS.dislikes,name.toLowerCase());renderPrefs();renderSuggestions();addMsg(`Noted — <b>${name}</b> marked “don't want this again”. It won't be suggested next visit.`,"ai");}
+function addSuggested(name){const d=MENU.find(m=>m.name===name);if(!d)return;const reason=safetyBlockReason(d);if(reason){addMsg(`⛔ <b>Safety agent blocked ${d.name}</b> — ${reason}. It was not added to your order. Try a safe alternative below.`,"ai flag");return;}addUnique(PREFS.likes,d.tags[0]);addUnique(PREFS.wants,d.name);currentDish=d;renderPrefs();renderSuggestions();addMsg(`✅ <b>${d.name}</b> — ${fmt(d.priceNum)} added to your order. <span class="ok">Safety check passed — no allergy conflict.</span>`,"ai");}
+function renderCustomDish(){
+ const el=document.getElementById("customDish"); if(!el)return;
+ const kept=currentDish.ingredients.filter(i=>!custom.removed.includes(i));
+ const changes=[];
+ custom.removed.forEach(i=>changes.push("Removed "+i));
+ custom.added.forEach(a=>changes.push("Added "+a.name+" +"+fmt(a.cost)));
+ if(custom.spicy)changes.push("Made spicy (chilli flakes +£0.50)");
+ el.innerHTML=`<b>${currentDish.name}</b> — <b>${fmt(dishPrice(currentDish))}</b> <span class="muted">(was ${currentDish.price})</span><br>${currentDish.desc}<br>Ingredients now: ${kept.join(", ")+(custom.added.length?", "+custom.added.map(a=>a.name).join(", "):"")}${custom.spicy?", chilli flakes":""}<br>${changes.length?`<span class="ok">✓ ${changes.join(" · ")}</span>`:`<span class="muted">No customisations yet. Use the AI chat or the buttons on a suggestion below.</span>`}`;
+}
+function renderSuggestions(){
+ const el=document.getElementById("suggestions"); if(!el)return;
+ const blockedEl=document.getElementById("blockedList");
+ const scored=MENU.map(d=>{
+   let score=0, why=[];
+   d.tags.forEach(t=>{if(PREFS.likes.includes(t)){score+=2;why.push("matches your like: "+t);}});
+   PAST_ORDERS[current].forEach(o=>{});
+   if(PAST_ORDERS[current].some(o=>o.startsWith(d.name))){score+=3;why.push("you ordered this before");}
+   d.tags.forEach(t=>{if(PREFS.dislikes.includes(t))score-=3;});
+   if(custom.spicy&&d.tags.includes("spicy")){score+=1;why.push("spicy, as you asked");}
+   return {d,score,why};
+ }).sort((a,b)=>b.score-a.score);
+ const shown=[], blocked=[];
+ scored.forEach(({d,score,why})=>{
+   const reason=safetyBlockReason(d);
+   if(reason){blocked.push({d,reason});return;}
+   if(PREFS.dontWantDishes.includes(d.name))return; // excluded entirely, not suggested again
+   shown.push({d,score,why});
+ });
+ el.innerHTML=shown.map(({d,score,why})=>`<div class="card sugg"><b>${d.name}</b> — ${d.price}<br>${d.desc}<br><span class="pill">Score ${score}</span> ${why.length?`<span class="muted">Why: ${why.join("; ")}</span>`:`<span class="muted">On the menu</span>`}<br><button onclick="addSuggested('${d.name}')">Add to order</button> <button class="secondary" onclick="selectDish('${d.name}')">Customise</button> <button class="secondary" onclick="markDontWant('${d.name}')">Don't want this again</button></div>`).join("")||`<p class="muted">No dishes to suggest — everything is blocked or marked “don't want this again”. Reset preferences to see suggestions again.</p>`;
+ blockedEl.innerHTML=blocked.length?blocked.map(({d,reason})=>`<div class="blocknote">⛔ <b>${d.name}</b> — <b>blocked by the Safety agent</b>: ${reason}. It is shown here for transparency but cannot be added or suggested. ${d.glutenFree?"": "Safe alternative: Grilled Lemon Chicken (gluten-free)."}</div>`).join(""):`<p class="muted">Nothing blocked right now.</p>`;
+ renderPrefs();
+}
+// Parse plain-word customisation: "remove onions", "add extra chicken", "I don't want gluten", "no dairy", "I want it spicy"
+function parseCustomisation(q){
+ const l=q.toLowerCase();
+ const changes=[], notes=[];
+ const findDish=()=>{const m=MENU.find(d=>l.includes(d.name.toLowerCase()));return m||null;};
+ const named=findDish(); if(named&&named!==currentDish){currentDish=named;custom={removed:[],added:[],extraCost:0,spicy:false};notes.push("Switched dish to "+named.name);}
+ // --- allergy / dietary hard constraints first ---
+ const allergyPhrases=[["gluten","gluten"],["nut","nuts"],["dairy","dairy"],["sesame","sesame"],["egg","egg"]];
+ for(const [word,allergy] of allergyPhrases){
+   if(l.includes("don't want "+word)||l.includes("dont want "+word)||l.includes("no "+word)||((l.includes(word+"-free")||l.includes(word+" free"))&&(l.includes("i want")||l.includes("i need")||l.includes("make")||l.includes("i am")||l.includes("i'm")||l.includes("please")))||l.includes("without "+word)||l.includes("remove "+word)||l.includes("allergic to "+word)||l.includes("allergy")&&l.includes(word)){
+     addUnique(PREFS.allergies,allergy);
+     if(allergy==="gluten"){GLUTEN_ITEMS.forEach(i=>{if(currentDish.ingredients.includes(i)&&!custom.removed.includes(i)){custom.removed.push(i);changes.push("Removed "+i+" (gluten)");}});}
+     if(allergy==="dairy"){DAIRY_ITEMS.forEach(i=>{if(currentDish.ingredients.includes(i)&&!custom.removed.includes(i)){custom.removed.push(i);changes.push("Removed "+i+" (dairy)");}});}
+     notes.push("Added allergy: "+allergy+" (hard constraint — Safety agent will block any dish containing it)");
+   }
+ }
+ // "I don't want X" / "remove X" / "no X" for an ingredient in the dish
+ const allWords=[...currentDish.ingredients,...Object.keys(EXTRA_PRICES),...ALLERGY_WORDS];
+ for(const w of allWords){
+   const re=new RegExp("(remove|take off|leave out|without|no|don't want|dont want|i don't want|i dont want|don't like|dont like)\\s+(extra\\s+)?"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b");
+   if(re.test(l)&&!custom.removed.includes(w)&&currentDish.ingredients.includes(w)){
+     custom.removed.push(w);changes.push("Removed "+w);addUnique(PREFS.dislikes,w);
+   } else if(re.test(l)&&!currentDish.ingredients.includes(w)&&!ALLERGY_WORDS.includes(w)){
+     notes.push("Note: "+w+" isn't in "+currentDish.name+", so there's nothing to remove");
+   }
+ }
+ // "add X" / "extra X" / "I want X" / "with X" (longest keys first; "extra chicken" must not also match plain "chicken")
+ for(const w of Object.keys(EXTRA_PRICES).sort((a,b)=>b.length-a.length)){
+   if(custom.added.some(a=>a.name.includes(w))) continue; // already added via a longer phrase, e.g. "extra chicken"
+   const re=new RegExp("(add|extra|with|i want|want|more)\\s+(extra\\s+)?"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b");
+   if(re.test(l)&&!custom.added.some(a=>a.name===w)){
+     const cost=EXTRA_PRICES[w]; custom.added.push({name:(l.includes("extra "+w)?"extra ":"")+w,cost}); custom.extraCost+=cost;
+     changes.push("Added "+(l.includes("extra "+w)?"extra ":"")+w+" +"+fmt(cost)); addUnique(PREFS.wants,w); addUnique(PREFS.likes,w);
+   }
+ }
+ // "I want it spicy" / "make it spicy" / "spicy"
+ if((l.includes("spicy")||l.includes("make it hot"))&&!custom.spicy){
+   if(l.includes("want")||l.includes("make")||l.includes("spicy")){
+     custom.spicy=true; if(!custom.added.some(a=>a.name==="chilli flakes")){custom.added.push({name:"chilli flakes",cost:0.50});custom.extraCost+=0.50;}
+     changes.push("Made spicy (chilli flakes +£0.50)"); addUnique(PREFS.likes,"spicy"); addUnique(PREFS.wants,"spicy");
+   }
+ }
+ // "I want this" (like the current dish) / "I don't want this" (dislike the dish)
+ if(/\bi want this\b/.test(l)){addUnique(PREFS.likes,currentDish.tags[0]);notes.push("Liked "+currentDish.name+" — it will be suggested again next visit");}
+ if(/\bi don'?t want this\b/.test(l)||/\bdon'?t want this (again|dish)?\b/.test(l)){addUnique(PREFS.dontWantDishes,currentDish.name);notes.push("Marked "+currentDish.name+" as “don't want this again” — it won't be suggested next visit");}
+ const isCustom=l.includes("remove")||l.includes("add")||l.includes("extra")||l.includes("without")||l.includes("no ")||l.includes("don't want")||l.includes("dont want")||l.includes("i want")||l.includes("spicy")||l.includes("gluten-free")||l.includes("dairy-free")||l.includes("nut-free")||l.includes("allergic")||l.includes("make it");
+ return {changes,notes,isCustom:isCustom&&(changes.length>0||notes.length>0)};
+}
+const SCENARIOS={
+ chrish:{label:"Chrish — returning",name:"Chrish",code:"CH-7K2Q",points:170,visits:3,referrals:1,detail:"Main demo customer: Chrish, code CH-7K2Q (14 days), Grilled Lemon Chicken, 170 points after redeeming the free appetiser. Birthday reminders: 1 week before, then +7 days."},
+ babitha:{label:"Babitha — second reel",name:"Babitha",code:"BA-4821",points:1250,visits:12,referrals:1,detail:"The second reel's guest (Emily's loop): code BA-4821 (14 days), 1,250 points, birthday dessert offer, 7-day reminder, return after an owner broadcast, bring-a-friend to Sophie Clarke."},
+ "first-timer":{label:"New first-timer",name:"Alex Patel",code:"AP-3M9X",points:50,visits:1,referrals:0,detail:"First scan today. Gets a welcome free appetiser code, joins the loop, earns 50 points on visit 1. No birthday reminder yet — birthday captured for next year."},
+ "allergy-safe":{label:"Allergy-safe guest",name:"Sara Khan",code:"SK-7T2M",points:90,visits:2,referrals:0,detail:"Gluten + nut allergy on file. Chicken Tikka Masala is hard-blocked by the Safety agent (ERR-ALL-403) and the safe alternative, Grilled Lemon Chicken, is offered instead."},
+ birthday:{label:"Birthday guest",name:"Tom Wright",code:"TW-4K8P",points:140,visits:4,referrals:1,detail:"Birthday in 7 days. Reminder sent today, free appetiser + free dessert unlocked. A vague menu query falls back to the static menu + staff help — nothing auto-added below 85%."},
+ referral:{label:"Referred friend",name:"Emma Davies",code:"ED-2K8P",points:50,visits:1,referrals:0,detail:"Chrish's bring-a-friend referral. Emma scans Chrish's referral link, gets 20% off, earns 50 points — and the loop starts again for a new customer. Chrish earns referral credit."},
+ student:{label:"Verified UK student",name:"Priya Nair",code:"PN-8Q1Z",points:160,visits:3,referrals:0,detail:"Verified with a .ac.uk email. Double points on student visits (50 → 100), plus student offers: lunch deal, 2-for-1, free drink. Student membership runs to 31 August."},
+ "honoryx-vip":{label:"Honoryx VIP",name:"Victoria Ashworth",code:"VA-9X3M",points:2650,visits:26,referrals:2,detail:"Honoryx top tier (2,600 points): 20% off always, priority booking (member-held tables), invite-only tasting nights, first access to new dishes, monthly free treat."},
+ "lapsed-winback":{label:"Lapsed guest, won back",name:"Daniel Okafor",code:"DO-5T7K",points:370,visits:5,referrals:0,detail:"No visit in 75 days. A win-back campaign brings them back — recovered revenue, not new revenue. Opt-out is always respected."},
+ "group-booking":{label:"Group booking — table for 6",name:"Meera Sharma",code:"MS-6H2P",points:200,visits:6,referrals:1,detail:"Family table for 6 booked with no double-booking. Six covers in one slot, table protected from clashes, priority for higher tiers."},
+ takeaway:{label:"Takeaway order",name:"Liam Carter",code:"LC-3M9X",points:130,visits:4,referrals:0,detail:"Takeaway order with a kitchen ticket and test-mode card payment (no money moves). Revenue with no table occupied."},
+ "wifi-guest":{label:"Wi-Fi guest",name:"Nina Petrova",code:"NP-7Q4B",points:50,visits:1,referrals:0,detail:"Joins at the Wi-Fi captive portal with marketing consent, then runs the normal loop. No consent still gets Wi-Fi — but no marketing."}
+};
+let current="chrish", filter=null, lastChatAdded=false;
+function renderScenarios(){
+ document.getElementById("scenarios").innerHTML=Object.entries(SCENARIOS).map(([k,s])=>`<button class="${k===current?'active':''}" onclick="selectScenario('${k}')">${s.label}</button>`).join("");
+ const s=SCENARIOS[current];
+ document.getElementById("scenarioDetail").innerHTML=`<b>${s.name}</b> · Code <b>${s.code}</b> · ${s.points} pts · ${s.visits} visit(s) · ${s.referrals} referral(s)<br>${s.detail}`;
+ document.getElementById("dPoints").textContent=s.points; document.getElementById("dCode").textContent=s.code; document.getElementById("dVisits").textContent=s.visits+" / "+s.referrals;
+}
+function selectScenario(k){current=k;renderScenarios();renderSuggestions();document.getElementById("runStatus").textContent="Scenario: "+SCENARIOS[k].label+" — press Run journey";}
+function renderAgents(){
+ document.getElementById("agents").innerHTML=AGENTS.map(a=>`<button class="agent ${filter===a?'active':''}" onclick="toggleFilter('${a}')"><b>${a}</b><small>${AGENT_DESC[a]}</small></button>`).join("");
+}
+function toggleFilter(a){filter=(filter===a?null:a);renderAgents();applyFilter();}
+function applyFilter(){document.querySelectorAll("#trace li[data-agent]").forEach(li=>{li.classList.toggle("dim",!!filter&&li.dataset.agent!==filter);});}
+function stepsFor(){
+ const s=SCENARIOS[current];
+ const smsDown=document.getElementById("swSms").checked, qrExp=document.getElementById("swQr").checked, low=document.getElementById("swLow").checked, dup=document.getElementById("swDup").checked;
+ const optedIn=document.getElementById("consent").checked;
+ const base=[
+  {agent:"Capture",skill:"qr.scan",text:`Scan QR at table — ${s.name} scans the Emberyx QR code.`,conf:99},
+  {agent:"Capture",skill:"capture.details",text:`Capture details — name, phone, email, birthday entered (encrypted PII).`,conf:98},
+  {agent:"Capture",skill:"code.issue",text:qrExp?`Issue code — REJECTED ERR-QR-410: code ${s.code} expired. Fresh code ${s.code.slice(0,3)}-NEW1 offered.`:`Issue unique code ${s.code} — free appetiser, valid 14 days.`,conf:qrExp?41:97,failed:qrExp},
+  {agent:"Menu AI",skill:"menu.chat.recommend",text:low?`AI menu chat — LOW CONFIDENCE 62%: no auto-add. Static menu + staff help, flagged for review.`:`AI menu chat — asks about chicken / gluten-free; AI recommends Grilled Lemon Chicken.`,conf:low?62:96,failed:low},
+  {agent:"Order",skill:"order.add",text:(low?`Order — Grilled Lemon Chicken added by staff (not by AI).`:`Order — Grilled Lemon Chicken added to order (AI ≥85% gate passed).`)+(dup?` Duplicate scan merged — ERR-DUP-409, no double reward.`:""),conf:low?88:95},
+  {agent:"Order",skill:"order.place",text:`Order placed & dining — kitchen receives order; ${s.name} dines.`,conf:97},
+  {agent:"Review",skill:"review.request",text:`Rate + review — 5-star Google review left after dining.`,conf:94},
+  {agent:"Retention",skill:"reminder.schedule",text:!optedIn?`Birthday reminder — SKIPPED: customer opted out of SMS reminders. No reminders scheduled.`:(smsDown?`Birthday reminder — QUEUED: SMS gateway down. 2 reminders queued (1 week before birthday, +7 days), retry in 15 min. No message lost.`:`Birthday reminder scheduled — text 1 week before birthday, again 7 days later: free appetiser still available.`),conf:!optedIn?100:(smsDown?78:92),failed:smsDown&&optedIn},
+  {agent:"Loyalty",skill:"loyalty.redeem",text:qrExp?`Loyalty — redemption blocked (expired code); fresh code issued, points unchanged at ${s.points}.`:`Loyalty — returns, redeems free appetiser; points rise to ${s.points}.`,conf:qrExp?55:96,failed:qrExp},
+  {agent:"Referral",skill:"referral.send",text:`Referral — bring-a-friend discount sent (20% off for both). Friend repeats the loop.`,conf:90}
+ ];
+ if(dup) base[1].text=`Capture details — DUPLICATE ERR-DUP-409: same phone scanned twice. Records merged into one; no double reward.`; if(dup) base[1].conf=73, base[1].failed=true;
+ return base;
+}
+function runJourney(){
+ const steps=stepsFor(); const s=SCENARIOS[current];
+ document.getElementById("trace").innerHTML=steps.map((st,i)=>`<li data-agent="${st.agent}" class="${st.failed?'failed':''}"><span class="stepnum">${i+1}</span><div><b>${st.agent}</b> · <code>${st.skill}</code><br>${st.text}</div><span class="conf ${st.conf<85?'low':''}">${st.conf}%${st.conf<85?' — below 85% gate':''}</span></li>`).join("");
+ applyFilter();
+ const smsDown=document.getElementById("swSms").checked, qrExp=document.getElementById("swQr").checked, optedIn=document.getElementById("consent").checked;
+ const reminders=!optedIn?"0 — opted out":(smsDown?"2 queued (retry 15 min)":"2 scheduled");
+ document.getElementById("outcomes").innerHTML=`
+ <div class="card"><b>✅ Order placed</b><br>Grilled Lemon Chicken — ${lowConfActive()?"added by staff":"added by AI (96%)"}</div>
+ <div class="card"><b>⭐ Review left</b><br>5-star Google review</div>
+ <div class="card"><b>🔔 Reminders</b><br>${reminders}</div>
+ <div class="card"><b>🎖️ Loyalty points</b><br>${qrExp?s.points+" (unchanged — expired code)":s.points+" points"}</div>
+ <div class="card"><b>👥 Referral sent</b><br>Bring-a-friend 20% off</div>
+ <div class="card"><b>🛡️ Errors</b><br>${[qrExp?"ERR-QR-410":"",document.getElementById("swDup").checked?"ERR-DUP-409":"",lowConfActive()?"Low-confidence fallback":""].filter(Boolean).join(" · ")||"None — clean run"}</div>`;
+ document.getElementById("runStatus").textContent="Ran: "+SCENARIOS[current].label+" · "+new Date().toLocaleTimeString()+" · "+(qrExp||smsDown||lowConfActive()||document.getElementById("swDup").checked?"failure switch active":"clean run");
+}
+function lowConfActive(){return document.getElementById("swLow").checked;}
+function resetAll(){["swSms","swQr","swLow","swDup"].forEach(id=>document.getElementById(id).checked=false);document.getElementById("consent").checked=true;updateConsent();filter=null;renderAgents();renderScenarios();document.getElementById("trace").innerHTML="<li><div><b>No journey run yet.</b> Choose a scenario and press “Run journey”.</div></li>";document.getElementById("outcomes").innerHTML="";document.getElementById("runStatus").textContent="Ready — press Run journey";}
+function updateConsent(){const on=document.getElementById("consent").checked;const n=document.getElementById("consentNote");n.textContent=on?"Opted in — reminders will be scheduled in the run.":"Opted OUT — reminders will be SKIPPED in the run. No SMS will be scheduled.";n.className=on?"ok":"bad";}
+document.getElementById("consent").addEventListener("change",updateConsent);
+// Chat — deterministic, no external calls
+function addMsg(text,cls){const d=document.createElement("div");d.className="msg "+cls;d.innerHTML=text;document.getElementById("chatlog").appendChild(d);document.getElementById("chatlog").scrollTop=1e6;}
+function ask(q){document.getElementById("chatInput").value=q;sendChat();}
+function sendChat(){
+ const q=document.getElementById("chatInput").value.trim(); if(!q) return;
+ addMsg(q.replace(/</g,"&lt;"),"user"); document.getElementById("chatInput").value="";
+ const forcedLow=document.getElementById("swLow").checked;
+ const l=q.toLowerCase();
+ // --- Customisation first: plain-word wants / removals / additions ---
+ const cust=parseCustomisation(q);
+ if(cust.isCustom){
+   renderCustomDish(); renderSuggestions();
+   const blocked=safetyBlockReason(currentDish);
+   const summary=cust.changes.length?cust.changes.join(", "):"No ingredient change";
+   addMsg(`✅ <b>${currentDish.name}</b> — now <b>${fmt(dishPrice(currentDish))}</b> (was ${currentDish.price})<br>${summary}.<br>${cust.notes.length?cust.notes.join("<br>"):""}<br>${blocked?`⛔ <b>Safety agent:</b> this dish is now blocked — ${blocked}. It will not be suggested or added.`:`<span class="ok">Safety check passed — no allergy conflict.</span> Your preferences have been saved to your profile (see Suggestions tab).`}`,"ai");
+   document.getElementById("chatResult").innerHTML=`<span class="ok">${summary} — ${currentDish.name} now ${fmt(dishPrice(currentDish))}.</span> Preferences saved; suggestions updated.`;
+   return;
+ }
+ let item=null, conf=0;
+ if(forcedLow){conf=62;}
+ else if(l.includes("gluten")&&l.includes("chicken")){item=MENU[0];conf=96;}
+ else if(l.includes("chicken")){item=l.includes("curry")||l.includes("tikka")?MENU[1]:MENU[0];conf=l.includes("curry")?93:94;}
+ else if(l.includes("vegan")&&l.includes("dessert")){item=MENU[4];conf=90;}
+ else if(l.includes("vegan")){item=MENU[3];conf=94;}
+ else if(l.includes("roast")){item=MENU[2];conf=91;}
+ else {conf=58;}
+ const r=document.getElementById("chatResult");
+ if(conf>=85&&item){
+   // Safety agent hard-constraint check before any auto-add
+   const blocked=safetyBlockReason(item);
+   if(blocked){
+     lastChatAdded=false; currentDish=item;
+     addMsg(`⛔ <b>Safety agent blocked ${item.name}</b> — ${blocked}.<br><b>Not auto-added</b>, even though confidence was ${conf}%. A gluten-free / allergy-safe request must never suggest a dish containing the allergen.<br>Safe alternative: <b>Grilled Lemon Chicken</b> (£14.95, gluten-free) — say “add Grilled Lemon Chicken” to order it instead.`,"ai flag");
+     r.innerHTML=`<span class="bad">Blocked by Safety agent: ${blocked}. No auto-add.</span>`;
+     renderSuggestions();
+     return;
+   }
+   lastChatAdded=true; currentDish=item;
+   addMsg(`🍗 <b>${item.name}</b> — ${item.price}<br>${item.desc}<br><b>Confidence ${conf}%</b> (≥85% gate passed) — <span class="ok">added to your order.</span> Safety check passed — no allergy conflict.`,"ai");
+   r.innerHTML=`<span class="ok">Auto-added: ${item.name} at ${conf}% confidence.</span> Try a vague question (e.g. “something spicy and mysterious?”) to see the &lt;85% fallback.`;
+ } else {
+   lastChatAdded=false;
+   addMsg(`I'm not confident enough to recommend one dish (<b>${conf}% — below the 85% gate</b>).<br><b>No item auto-added.</b> Here is the static menu: Grilled Lemon Chicken (£14.95, gluten-free) · Chicken Tikka Masala (£13.95) · Roast Chicken &amp; Herbs (£15.50) · Vegan Buddha Bowl (£11.95) · Chocolate Fondant (£6.95).<br>👩‍🍳 <b>Staff help requested</b> and this question has been <b>flagged for review</b>.`,"ai flag");
+   r.innerHTML=`<span class="bad">Below 85% (${conf}%) — no auto-add. Static menu + staff help, flagged for review.</span>`;
+ }
+}
+// Error chart — ILLUSTRATIVE sample only
+const CHART=[{a:"Capture",e:42,r:92},{a:"Menu AI",e:28,r:88},{a:"Order",e:18,r:95},{a:"Review",e:12,r:90},{a:"Retention",e:22,r:81},{a:"Loyalty",e:15,r:93},{a:"Referral",e:9,r:89},{a:"Safety/Security",e:6,r:64}];
+document.getElementById("chart").innerHTML=CHART.map(c=>`<div class="bar-row"><span>${c.a}</span><div><div class="bar" style="width:${c.e*2}%"></div><div class="bar rec" style="width:${c.r}%;opacity:.85" title="Recovery rate"></div></div><span>${c.e} / 1,000 · ${c.r}% recovered</span></div>`).join("")+`<p class="muted">Amber bar = errors per 1,000 journeys (illustrative). Green bar = recovery rate % (illustrative).</p>`;
+
+// --- v7 demo panels (in-page demo only; the real logic is in the backend) ---
+const V7_TRIVIA=[
+ {q:"What does IPA stand for?",o:["Indian Pale Ale","International Premium Ale","Irish Porter Ale","Imperial Pale Ale"],a:0},
+ {q:"Which cuisine is tikka masala most associated with?",o:["Indian","Mexican","Italian","Chinese"],a:0},
+ {q:"What is the main ingredient in guacamole?",o:["Avocado","Tomato","Potato","Peas"],a:0}];
+let v7Game={i:0,score:0,answered:0};
+function v7GameStart(){v7Game={i:0,score:0,answered:0};v7GameShow();}
+function v7GameShow(){
+ const el=document.getElementById("v7Game"); if(!el)return;
+ if(v7Game.i>=V7_TRIVIA.length){el.innerHTML="<b>Game over.</b> Final score: "+v7Game.score+" points.";document.getElementById("v7GameScore").textContent="Leaderboard (demo): Chrish — "+v7Game.score+" pts · Babitha — 10 pts · capped at 25 per visit.";return;}
+ const q=V7_TRIVIA[v7Game.i];
+ el.innerHTML="<b>"+q.q+"</b><br>"+q.o.map((o,idx)=>`<button onclick="v7GameAnswer(${idx})">${o}</button>`).join(" ");
+}
+function v7GameAnswer(idx){
+ const q=V7_TRIVIA[v7Game.i]; v7Game.answered++;
+ if(idx===q.a && v7Game.score<25){v7Game.score+=5;}
+ document.getElementById("v7GameScore").textContent=(idx===q.a?"Correct! +5 points. ":"Not this time. ")+"Score: "+v7Game.score+" pts (cap 25 per visit).";
+ v7Game.i++; v7GameShow();
+}
+let v7Taps={qr:0,nfc:0};
+function v7NfcTap(){v7Taps.nfc++;document.getElementById("v7Nfc").textContent="Taps so far — QR: "+v7Taps.qr+" · NFC: "+v7Taps.nfc+" · last tap: T5 via NFC (source=nfc recorded).";}
+const V7_PRICES={"Grilled Lemon Chicken — £14.95":14.95,"Margherita Pizza — £11.95":11.95,"Caesar Salad — £9.95":9.95};
+let v7Tab={total:0,members:["Chrish"],paid:false};
+function v7TabAdd(){
+ const dish=document.getElementById("v7TabDish").value;
+ if(v7Tab.paid){document.getElementById("v7Tab").textContent="Tab already paid — start a new tab.";return;}
+ v7Tab.total=Math.round((v7Tab.total+V7_PRICES[dish])*100)/100;
+ if(!v7Tab.members.includes("Babitha"))v7Tab.members.push("Babitha");
+ document.getElementById("v7Tab").textContent="Tab total: £"+v7Tab.total.toFixed(2)+" · members: "+v7Tab.members.join(", ")+" · split equally: £"+(v7Tab.total/v7Tab.members.length).toFixed(2)+" each.";
+}
+function v7TabPay(){
+ if(v7Tab.paid){document.getElementById("v7TabPay").textContent="Already paid — same idempotency key replays the receipt, never a second charge.";return;}
+ v7Tab.paid=true;
+ document.getElementById("v7TabPay").textContent="Paid £"+v7Tab.total.toFixed(2)+" by card (test-mode — no money moved). Receipt kept; paying again replays it.";
+}
+const V7_FLOOR={T1:"free",T2:"free",T3:"ordering",T4:"free",T5:"free",T6:"free"};
+function v7FloorRender(){
+ const el=document.getElementById("v7Floor"); if(!el)return;
+ el.innerHTML=Object.entries(V7_FLOOR).map(([t,s])=>`<span class="pill">${t}: ${s}</span>`).join(" ");
+}
+function v7FloorHelp(){V7_FLOOR.T3="needs_help";v7FloorRender();}
+function v7FloorFree(){V7_FLOOR.T3="free";v7FloorRender();}
+function v7Privacy(){document.getElementById("v7Privacy").textContent="SMS consent: withdrawn — no marketing messages will be sent. You can export or delete your data at any time (GET /customers/{id}/export, DELETE /customers/{id}).";}
+v7FloorRender();
+
+// --- v4 demo panels (in-page demo only; the real logic is in the backend) ---
+function demoBooking(){const d=document.getElementById("bkDate").value,t=document.getElementById("bkTime").value,p=+document.getElementById("bkParty").value,tab=document.getElementById("bkTable").value,prefs=document.getElementById("bkPrefs").value,occ=document.getElementById("bkOccasion").value;document.getElementById("bkResult").innerHTML=`Demo: tables free on ${d} at ${t} for ${p} — ${tab?("table "+tab+" requested"):("best match for preferences: "+(prefs||"none"))}${occ?(" · occasion: "+occ):""} (demo, no booking made). The backend checks this for real at <code>GET /bookings/availability</code> and refuses double-bookings with <code>ERR-BOOK-409</code>, offering the closest table instead.`;}
+function demoWifi(){document.getElementById("wifiResult").innerHTML=`Demo portal: join SSID <b>Emberyx-Guest</b>, sign in with name + email/phone, tick the marketing opt-in only if you want it. No consent = Wi-Fi still works, no marketing. Mock portal — no real router change. Backend: <code>POST /wifi/capture</code>.`;}
+function demoOrder(){document.getElementById("orderResult").innerHTML=`Demo order: 1× Grilled Lemon Chicken — £14.95, table service, status <b>received</b>. Allergy check passed (no allergies on this demo profile). Backend: <code>POST /orders/carts</code> → add item → <code>POST /orders/carts/{id}/place</code> → <code>POST /orders/{id}/pay</code> (test-mode).`;}
+// --- Full menu browser (v6): section / cuisine / dietary / allergen filters + search + dish detail ---
+const MENU_SECTIONS=["Starters","Mains","Sides","Desserts","Drinks — soft","Drinks — hot","Drinks — wine & beer"];
+const MENU_ALLERGENS=["celery","gluten","crustaceans","eggs","fish","lupin","milk","molluscs","mustard","tree nuts","peanuts","sesame","soya","sulphur dioxide"];
+function _fillMenuFilters(){
+ const sec=document.getElementById("menuFilterSection");
+ if(sec&&sec.options.length<=1) MENU_SECTIONS.forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;sec.appendChild(o);});
+ const cui=document.getElementById("menuFilterCuisine");
+ if(cui&&cui.options.length<=1) [...new Set(MENU.map(m=>m.cuisine))].sort().forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;cui.appendChild(o);});
+ const hid=document.getElementById("menuFilterHide");
+ if(hid&&hid.options.length===0) MENU_ALLERGENS.forEach(a=>{const o=document.createElement("option");o.value=a;o.textContent=a;hid.appendChild(o);});
+}
+function _hideSelected(){const el=document.getElementById("menuFilterHide");return el?[...el.options].filter(o=>o.selected).map(o=>o.value):[];}
+function clearMenuFilters(){
+ ["menuFilterSection","menuFilterCuisine","menuFilterDietary"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+ const hid=document.getElementById("menuFilterHide");if(hid)[...hid.options].forEach(o=>o.selected=false);
+ const q=document.getElementById("menuFilterSearch");if(q)q.value="";
+ renderMenuBrowser();
+}
+function renderMenuBrowser(){
+ const host=document.getElementById("menuBrowser"); if(!host)return;
+ _fillMenuFilters();
+ const section=document.getElementById("menuFilterSection").value;
+ const cuisine=document.getElementById("menuFilterCuisine").value;
+ const dietary=document.getElementById("menuFilterDietary").value;
+ const hide=_hideSelected();
+ const q=(document.getElementById("menuFilterSearch").value||"").trim().toLowerCase();
+ const shown=MENU.filter(m=>{
+   if(section&&m.section!==section)return false;
+   if(cuisine&&m.cuisine!==cuisine)return false;
+   if(dietary&&!(m.dietary||[]).includes(dietary))return false;
+   if(hide.length&&(m.allergens||[]).some(a=>hide.some(h=>_allergenMatches(h,a))))return false;
+   if(q&&(m.name+" "+m.desc+" "+m.cuisine+" "+m.tags.join(" ")).toLowerCase().indexOf(q)<0)return false;
+   return true;
+ });
+ document.getElementById("menuBrowserSummary").textContent=shown.length+" of "+MENU.length+" dishes shown (this page carries a 15-dish slice of the 56-dish live menu).";
+ let html="";
+ MENU_SECTIONS.forEach(sec=>{
+   const inSection=shown.filter(m=>m.section===sec);
+   if(!inSection.length)return;
+   html+=`<h3>${sec} (${inSection.length})</h3><div class="grid">`+inSection.map(m=>{
+     const blocked=safetyBlockReason(m);
+     return `<div class="card sugg"><b>${m.name}</b> — ${m.price}<br>${m.desc}<br><span class="muted">${m.cuisine}${(m.dietary||[]).length?" · "+m.dietary.join(", "):""}</span><br>`+
+       (blocked?`<span class="bad">⛔ Blocked for your profile: ${blocked}</span><br>`:`<span class="ok">Safe for your profile</span><br>`)+
+       `<button onclick="showMenuDish('${m.name.replace(/'/g,"")}')">Details &amp; allergens</button> <button class="secondary" onclick="selectDish('${m.name.replace(/'/g,"")}')">Customise</button></div>`;
+   }).join("")+"</div>";
+ });
+ host.innerHTML=html||`<p class="muted">No dishes match those filters — try clearing one.</p>`;
+}
+function showMenuDish(name){
+ const m=MENU.find(x=>x.name===name); if(!m)return;
+ const el=document.getElementById("menuDishDetail");
+ const allergens=(m.allergens&&m.allergens.length)?m.allergens.join(", "):"No listed allergens";
+ const blocked=safetyBlockReason(m);
+ el.innerHTML=`<div class="card"><h3>${m.name}</h3><p>${m.desc}</p><p><strong>Price:</strong> ${m.price} · <strong>Section:</strong> ${m.section} · <strong>Cuisine:</strong> ${m.cuisine}</p><p><strong>Allergens:</strong> ${allergens}</p><p><strong>Dietary:</strong> ${(m.dietary||[]).join(", ")||"—"} · <strong>Spice:</strong> ${["None","Mild","Medium","Hot"][m.spice||0]} · <strong>Prep:</strong> ${m.prep||0} min</p>${blocked?`<p><span class="bad">⛔ ${blocked}</span></p>`:`<p><span class="ok">Safe for your profile</span></p>`}<p><button onclick="selectDish('${m.name.replace(/'/g,"")}')">Customise this dish</button></p></div>`;
+ el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
+}
+renderScenarios(); renderAgents(); updateConsent(); renderSuggestions(); renderCustomDish(); renderOffers(); renderStudent(); renderMembership(); renderMenuBrowser();
+showView("journey",true);
+
+// --- v8 demos (simulated in this page; the backend endpoints do the same for real) ---
+function v8Demo(kind){
+ const out={
+  preorder:"Pre-order placed: Grilled Lemon Chicken x1, ready 19:00 at table T1. Status: placed → confirmed → preparing → ready. Test-mode stub — no charge made.",
+  waitlist:"You are #2 in the queue — estimated wait 15 minutes (1 party ahead x 15 min). We will notify you when the table is ready (dry-run — no SMS sent).",
+  giftcard:"Gift card GC-7K2Q bought for Babitha: £25.00, balance £25.00, expires in 12 months, multi-use. Test-mode stub — no charge made.",
+  pairing:"Chicken Tikka Masala → Lager (92% confidence). Reason: a cold lager cools the chilli heat in this dish. Allergy-checked: lager is safe for you.",
+  tip:"£5.00 tip at T1 split server £2.50 / kitchen £1.50 / bar £1.00 (owner split 50/30/20). Test-mode stub — no charge made.",
+  languages:"Bwydlen (Welsh): Cyw Iâr Lemon wedi'i Grilio — £14.95; Pysgod a Sglodion — £12.95. 56 dishes translated. Allergens stay in English.",
+  deposit:"£10.00 deposit held (2 guests x £5). Refunded in full when you arrive; kept only if you no-show under the owner's stated policy. Test-mode stub.",
+  happyhour:"Quiet slot found: 17:00–18:00 today (1 of 10 tables booked). Draft offer: 20% off food — awaiting owner approval. Nothing sent yet.",
+  hire:"Birthday table requested: 20 Dec, 12:00, 10 guests. Deposit £25.00 (test-mode stub). Status: requested — the owner confirms it.",
+  feedback:"Thank you — 10/10 recorded (promoter). Would you like to leave a Google review? Nothing is posted without you — this is a prompt, not an auto-post.",
+  club:"Welcome to the Weekly Set Lunch club: £39/month, 4 lunch credits issued. Redeem one credit per set lunch. Stripe test-mode stub — no charge made.",
+  passport:"Earned 12 points at The Corner Cafe (demo partner) on £12.50. Balance: 12 points. 100 points = £1 off at any partner. Revenue share is modelled — no money moved."
+ };
+ const el=document.getElementById("v8-"+kind); if(el)el.textContent=out[kind]||"";
+}
+</script>
+</body>
+</html>

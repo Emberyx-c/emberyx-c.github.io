@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="192" height="192" role="img" aria-label="Emberyx">
+  <title>Emberyx</title>
+  <rect width="512" height="512" rx="96" fill="#0f0f10"/>
+  <g transform="translate(92 58) scale(2.6) translate(-4 0)">
+    <path d="M70 6 C78 24 96 38 106 58 C116 78 114 104 100 120 C86 136 62 142 44 132 C26 122 16 102 20 80 C22 68 28 56 36 46 C38 60 44 70 52 76 C46 58 50 36 62 20 C65 15 68 10 70 6 Z" fill="#e8722a"/>
+    <path d="M64 58 C72 70 84 78 88 92 C92 106 84 120 70 124 C56 128 42 120 38 106 C35 95 39 83 46 74 C48 84 53 91 59 94 C55 82 57 68 64 58 Z" fill="#f5a623"/>
+    <path d="M62 92 C68 99 74 104 74 112 C74 120 67 126 59 124 C51 122 47 114 50 106 C52 100 57 95 62 92 Z" fill="#fff3e0"/>
+  </g>
+</svg>
